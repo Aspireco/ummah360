@@ -1107,6 +1107,30 @@ const testAnalyticsStripsUnsafeChildPayload = () => {
   assert(!('recordingUri' in (event?.metadata ?? {})), 'Analytics metadata should strip recording references.');
 };
 
+const testAnalyticsDropsNonPrimitiveMetadata = () => {
+  const progress = updateSettings(createDefaultProgress(), { analyticsEnabled: true });
+  const event = createSafeAnalyticsEvent(progress, {
+    name: 'lesson_completed',
+    area: 'arabic',
+    targetId: 'ba',
+    metadata: {
+      durationSeconds: 18,
+      note: '  retry round  ',
+      nested: {
+        childName: 'Amina',
+        ayahText: 'do not collect',
+      },
+      attempts: [1, 2, 3],
+    } as any,
+  }, new Date('2026-01-06T08:00:00Z'));
+
+  assert(event !== null, 'Analytics event should be created after parent opt-in.');
+  assert(event?.metadata.durationSeconds === 18, 'Analytics should preserve safe numeric metadata.');
+  assert(event?.metadata.note === 'retry round', 'Analytics should trim safe string metadata.');
+  assert(!('nested' in (event?.metadata ?? {})), 'Analytics metadata should drop nested objects.');
+  assert(!('attempts' in (event?.metadata ?? {})), 'Analytics metadata should drop arrays.');
+};
+
 const testLearningInsightsPrioritizeTeacherReview = () => {
   const practiced = markSurahPracticed(
     markLetterPracticed(createDefaultProgress(), 'ba', new Date('2026-01-01T08:00:00Z')),
@@ -1229,6 +1253,7 @@ const run = async () => {
   testQuranImportReportFormatting();
   testAnalyticsRequiresParentOptIn();
   testAnalyticsStripsUnsafeChildPayload();
+  testAnalyticsDropsNonPrimitiveMetadata();
   testLearningInsightsPrioritizeTeacherReview();
   testLearningInsightsSeparateArabicSpeakingReview();
   testLearningInsightsFlagQuranReadinessTeacherReview();
