@@ -5,6 +5,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { VerificationBadge } from '@/components/VerificationBadge';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import { translate } from '@/i18n';
+import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
 import { useProgress } from '@/store/progressStore';
@@ -18,6 +19,7 @@ export const ParentAreaScreen = () => {
   const [message, setMessage] = useState('');
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
   const summary = summarizeProgress(progress);
+  const curriculum = getCurriculumPlan(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -66,6 +68,24 @@ export const ParentAreaScreen = () => {
           <SummaryTile label={t('gamesCompleted')} value={summary.gamesCompletedCount.toString()} />
           <SummaryTile label={t('stars')} value={summary.starsEarned.toString()} />
         </View>
+      </SectionPanel>
+
+      <SectionPanel title="Curriculum plan" caption={`Age ${curriculum.ageBand} with ${progress.profile?.placementLevel ?? 'seed'} placement`} tone="cool">
+        <View style={styles.curriculumCard}>
+          <Text style={styles.curriculumLabel}>Arabic stage</Text>
+          <Text style={styles.curriculumTitle}>{curriculum.arabicStage.title}</Text>
+          <Text style={styles.curriculumBody}>{curriculum.arabicStage.objective}</Text>
+          <Text style={styles.curriculumMastery}>{curriculum.arabicStage.mastery}</Text>
+        </View>
+        <View style={styles.curriculumCard}>
+          <Text style={styles.curriculumLabel}>Quran stage</Text>
+          <Text style={styles.curriculumTitle}>{curriculum.quranStage.title}</Text>
+          <Text style={styles.curriculumBody}>{curriculum.quranStage.objective}</Text>
+          <Text style={styles.curriculumMastery}>{curriculum.quranStage.mastery}</Text>
+        </View>
+        <Text style={styles.sourceNote}>
+          Weekly balance: {curriculum.weeklyBalance.arabicMinutes}m Arabic, {curriculum.weeklyBalance.quranMinutes}m Quran readiness, {curriculum.weeklyBalance.reviewMinutes}m review.
+        </Text>
       </SectionPanel>
 
       <SectionPanel title={t('language')} caption="Choose how much Arabic appears in the interface." tone="plain">
@@ -208,6 +228,32 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     fontWeight: '800',
+  },
+  curriculumCard: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  curriculumLabel: {
+    ...typography.caption,
+    color: colors.primary,
+  },
+  curriculumTitle: {
+    color: colors.text,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  curriculumBody: {
+    ...typography.body,
+    color: colors.text,
+  },
+  curriculumMastery: {
+    ...typography.caption,
+    color: colors.muted,
   },
   sourceNote: {
     ...typography.caption,

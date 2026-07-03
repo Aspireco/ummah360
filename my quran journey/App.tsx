@@ -3,6 +3,7 @@ import { Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from '@/navigation/AppNavigator';
 import { ProgressProvider } from '@/store/progressStore';
+import { getTextScalingDefaults } from '@/utils/accessibility';
 
 type ScalableComponent = {
   defaultProps?: {
@@ -12,10 +13,11 @@ type ScalableComponent = {
 };
 
 const capTextScaling = (component: ScalableComponent) => {
+  const textScalingDefaults = getTextScalingDefaults();
+
   component.defaultProps = {
     ...component.defaultProps,
-    allowFontScaling: false,
-    maxFontSizeMultiplier: 1.12,
+    ...textScalingDefaults,
   };
 };
 

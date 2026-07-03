@@ -31,6 +31,7 @@ import {
   validateParentGateAnswer,
 } from '@/services/parentGateService';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
+import { getTextScalingDefaults } from '@/utils/accessibility';
 import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
@@ -165,6 +166,13 @@ const testTraceValidation = () => {
   assert(completeTrace.feedbackKey === 'traceComplete', 'Complete traces should return completion feedback.');
 };
 
+const testAccessibilityDefaults = () => {
+  const defaults = getTextScalingDefaults();
+
+  assert(defaults.allowFontScaling, 'Text scaling should remain enabled for accessibility.');
+  assert(defaults.maxFontSizeMultiplier >= 1.3, 'Text scaling should allow a meaningful accessibility increase.');
+};
+
 const testGameLogic = () => {
   assert(checkLetterAnswer('ba', 'ba').correct, 'Letter answer should pass when ids match.');
   assert(!checkLetterAnswer('ta', 'ba').correct, 'Letter answer should fail when ids differ.');
@@ -204,6 +212,7 @@ const run = async () => {
   testParentGateService();
   testCurriculumService();
   testTraceValidation();
+  testAccessibilityDefaults();
   testGameLogic();
   testContentVerification();
   testLearningAudioAssets();
