@@ -451,6 +451,8 @@ export const applyPlacementResult = (
   result: PlacementResult,
 ): ChildProgress => ({
   ...progress,
+  lettersLearned: unique([...progress.lettersLearned, ...(result.masteredLetterIds ?? [])]),
+  lettersPracticed: unique([...progress.lettersPracticed, ...(result.masteredLetterIds ?? [])]),
   profile: {
     ...(progress.profile ?? {
       displayName: 'Learner',

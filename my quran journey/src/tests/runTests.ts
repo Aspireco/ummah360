@@ -2,7 +2,7 @@
 
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { arabicLetters, getLetterById } from '@/data/arabicLetters';
+import { arabicLetters, getLetterById, harakat } from '@/data/arabicLetters';
 import { practiceWords } from '@/data/practiceWords';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import {
@@ -110,6 +110,9 @@ import {
 import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
+const arabicScriptPattern = /[\u0600-\u06FF]/;
+const mojibakePattern = /[ØÙÃÂ]/;
+
 const assert = (condition: boolean, message: string) => {
   if (!condition) {
     throw new Error(message);
@@ -136,6 +139,43 @@ const testArabicLetters = () => {
   assert(hasAllArabicLetters(), 'Arabic letters array should contain exactly 28 letters.');
   assert(hasRequiredLetterForms(), 'Every Arabic letter should define isolated, beginning, middle, and end forms.');
   assert(arabicLetters.every((letter) => letter.audioKey.startsWith('letters/')), 'Every letter needs a placeholder audio key.');
+  assert(
+    arabicLetters.every((letter) => [
+      letter.arabic,
+      letter.nameArabic,
+      letter.isolatedForm,
+      letter.beginningForm,
+      letter.middleForm,
+      letter.endForm,
+      letter.exampleWordArabic,
+    ].every((value) => arabicScriptPattern.test(value))),
+    'Every Arabic letter label, form, and example should use readable Arabic Unicode.',
+  );
+  assert(
+    arabicLetters.every((letter) => [
+      letter.arabic,
+      letter.nameArabic,
+      letter.isolatedForm,
+      letter.beginningForm,
+      letter.middleForm,
+      letter.endForm,
+      letter.exampleWordArabic,
+    ].every((value) => !mojibakePattern.test(value))),
+    'Arabic letter labels should not contain mojibake markers.',
+  );
+  assert(
+    harakat.every((harakah) =>
+      arabicScriptPattern.test(harakah.arabicName) &&
+      arabicScriptPattern.test(harakah.mark) &&
+      !mojibakePattern.test(harakah.arabicName) &&
+      !mojibakePattern.test(harakah.mark),
+    ),
+    'Every harakah name and mark should use readable Arabic Unicode.',
+  );
+  assert(
+    practiceWords.every((word) => arabicScriptPattern.test(word.arabic) && !mojibakePattern.test(word.arabic)),
+    'Every practice word should use readable Arabic Unicode.',
+  );
 };
 
 const testProgressService = async () => {
@@ -211,9 +251,13 @@ const testLearningPlanService = () => {
 
   const placedProgress = applyPlacementResult(createDefaultProgress(), placement);
   const readerProgress = applyPlacementResult(createDefaultProgress(), perfectShortPlacement);
+  const sproutPlan = createDailyPlan(placedProgress, new Date('2026-01-01T08:00:00Z'));
   const readerPlan = createDailyPlan(readerProgress, new Date('2026-01-01T08:00:00Z'));
   assert(placedProgress.profile?.placementLevel === 'sprout', 'Placement result should update profile placement level.');
   assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
+  assert(placedProgress.lettersLearned.includes('alif'), 'Placement should preserve correctly identified Alif as learned.');
+  assert(placedProgress.lettersLearned.includes('ba'), 'Placement should preserve correctly identified Ba as learned.');
+  assert(sproutPlan.items[0]?.targetId === 'ta', 'Sprout placement should continue after demonstrated letters.');
   assert(readerPlan.items[0]?.kind === 'word-reading', 'Reader placement should start the daily plan with word reading.');
   assert(readerPlan.items[0]?.targetId === 'practice-bab', 'Reader placement should start from the first readable practice word.');
 };
@@ -410,6 +454,7 @@ const testPracticeWordService = () => {
     totalCount: 4,
     level: 'reader',
     recommendedStart: 'word-reading',
+    masteredLetterIds: [],
   });
   const readablePlan = createPracticeWordPlan(readableProgress);
   const readerPlan = createPracticeWordPlan(readerProgress);
@@ -614,6 +659,7 @@ const testCurriculumService = () => {
       totalCount: 8,
       level: 'reader',
       recommendedStart: 'word-reading',
+      masteredLetterIds: [],
     },
   );
   const curriculum = getCurriculumPlan(progress);

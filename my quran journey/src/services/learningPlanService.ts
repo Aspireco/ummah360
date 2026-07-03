@@ -29,12 +29,17 @@ export interface PlacementResult {
   totalCount: number;
   level: 'seed' | 'sprout' | 'reader';
   recommendedStart: 'letters' | 'letter-forms' | 'word-reading';
+  masteredLetterIds: string[];
 }
 
 export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
   const correctCount = answers.filter((answer) => answer.correct).length;
   const totalCount = answers.length;
   const readerThreshold = Math.max(4, Math.ceil(totalCount * 0.75));
+  const masteredLetterIds = answers
+    .filter((answer) => answer.correct && answer.skillId.startsWith('letter-'))
+    .map((answer) => answer.skillId.replace('letter-', ''))
+    .filter((letterId) => arabicLetters.some((letter) => letter.id === letterId));
 
   if (totalCount > 0 && correctCount >= readerThreshold) {
     return {
@@ -42,6 +47,7 @@ export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
       totalCount,
       level: 'reader',
       recommendedStart: 'word-reading',
+      masteredLetterIds,
     };
   }
 
@@ -51,6 +57,7 @@ export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
       totalCount,
       level: 'sprout',
       recommendedStart: 'letter-forms',
+      masteredLetterIds,
     };
   }
 
@@ -59,6 +66,7 @@ export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
     totalCount,
     level: 'seed',
     recommendedStart: 'letters',
+    masteredLetterIds,
   };
 };
 
