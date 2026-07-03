@@ -35,6 +35,9 @@ export const createLearningInsights = (
   const needsArabicSpeakingReview = Object.entries(progress.speakingPractice).some(
     ([key, practice]) => !key.startsWith('surah:') && practice.teacherReviewRecommended,
   );
+  const memorizationNeedingTeacherReview = Object.values(progress.surahMemorization).filter(
+    (practice) => practice.sessions > 0 && practice.teacherReviewRequired,
+  );
 
   if (needsQuranTeacherReview) {
     insights.push({
@@ -88,6 +91,18 @@ export const createLearningInsights = (
       title: 'Quran readiness needs review',
       detail: `${progress.quranReadiness.sessions} readiness session${progress.quranReadiness.sessions === 1 ? '' : 's'} logged. This is practice, not recitation certification.`,
       action: 'Ask a qualified teacher to confirm pronunciation before counting Quran recitation mastery.',
+    });
+  }
+
+  if (memorizationNeedingTeacherReview.length > 0) {
+    const sessionCount = memorizationNeedingTeacherReview.reduce((sum, item) => sum + item.sessions, 0);
+    insights.push({
+      id: 'memorization-teacher-review',
+      area: 'quran',
+      severity: 'attention',
+      title: 'Memorization needs teacher review',
+      detail: `${sessionCount} supervised memorization session${sessionCount === 1 ? '' : 's'} logged. Parent checks support practice but do not certify Quran mastery.`,
+      action: 'Ask a qualified Quran teacher to listen before marking the surah as memorized.',
     });
   }
 

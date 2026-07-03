@@ -1222,6 +1222,23 @@ const testLearningInsightsFlagQuranReadinessTeacherReview = () => {
   assert(Boolean(insight?.action.includes('qualified teacher')), 'Quran readiness insight should route to a qualified teacher.');
 };
 
+const testLearningInsightsFlagMemorizationTeacherReview = () => {
+  const progress = recordMemorizationPractice(createDefaultProgress(), {
+    surahNumber: 112,
+    listenedCount: 2,
+    repeatedCount: 2,
+    parentChecked: true,
+  }, new Date('2026-01-02T08:00:00Z'));
+  const insights = createLearningInsights(progress, new Date('2026-01-02T08:00:00Z'));
+  const insight = insights.find((item) => item.id === 'memorization-teacher-review');
+
+  assert(Boolean(insight), 'Insights should flag teacher review after supervised memorization practice.');
+  assert(insight?.area === 'quran', 'Memorization teacher review should be categorized as Quran work.');
+  assert(insight?.severity === 'attention', 'Memorization teacher review should be calm attention, not urgent failure.');
+  assert(Boolean(insight?.detail.includes('1 supervised memorization')), 'Memorization insight should summarize supervised practice count.');
+  assert(Boolean(insight?.action.includes('qualified Quran teacher')), 'Memorization insight should route to a qualified Quran teacher.');
+};
+
 const testLearningInsightsDefaultToSteadyProgress = () => {
   const insights = createLearningInsights(createDefaultProgress(), new Date('2026-01-02T08:00:00Z'));
 
@@ -1286,6 +1303,7 @@ const run = async () => {
   testLearningInsightsPrioritizeTeacherReview();
   testLearningInsightsSeparateArabicSpeakingReview();
   testLearningInsightsFlagQuranReadinessTeacherReview();
+  testLearningInsightsFlagMemorizationTeacherReview();
   testLearningInsightsDefaultToSteadyProgress();
   testLearningAudioAssets();
   console.log('All Quran Garden tests passed.');
