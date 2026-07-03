@@ -873,6 +873,24 @@ const testQuranImportRejectsMalformedChecksum = () => {
   );
 };
 
+const testQuranImportRejectsInvalidReviewDates = () => {
+  const bundle = createReviewedMockBundle();
+  bundle.reviewers[0].reviewedDate = 'next week';
+  bundle.surahs[0].verification.verifiedDate = '2026/01/05';
+
+  const result = validateQuranContentBundle(bundle);
+
+  assert(!result.readyForRelease, 'Quran import should reject non-auditable review dates.');
+  assert(
+    result.blockers.some((blocker) => blocker.includes('Reviewer Qualified Quran teacher review date must use YYYY-MM-DD')),
+    'Quran import should explain invalid reviewer date format.',
+  );
+  assert(
+    result.blockers.some((blocker) => blocker.includes('Surah 112: verification date must use YYYY-MM-DD')),
+    'Quran import should explain invalid surah verification date format.',
+  );
+};
+
 const testQuranImportAcceptsReviewedBundle = () => {
   const bundle = createReviewedMockBundle();
   const result = validateQuranContentBundle(bundle);
@@ -1154,6 +1172,7 @@ const run = async () => {
   testContentVerification();
   testQuranImportRejectsIncompleteBundle();
   testQuranImportRejectsMalformedChecksum();
+  testQuranImportRejectsInvalidReviewDates();
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRejectsMismatchedAudioKey();
   testQuranImportRejectsMismatchedSourceMetadata();

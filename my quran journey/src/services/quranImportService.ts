@@ -66,11 +66,22 @@ const qualifiedReviewerRoles: QuranReviewerRole[] = ['quran_teacher', 'scholar']
 const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
 const matchesText = (actual: string | undefined, expected: string): boolean => actual?.trim() === expected.trim();
 const isSha256Checksum = (value: string): boolean => /^sha256:[a-f0-9]{64}$/i.test(value.trim());
+const isIsoDate = (value: string): boolean => {
+  const trimmed = value.trim();
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return false;
+  }
+
+  const parsed = new Date(`${trimmed}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === trimmed;
+};
 
 const isQualifiedReviewer = (reviewer: QuranContentReviewer): boolean =>
   qualifiedReviewerRoles.includes(reviewer.role) &&
   hasText(reviewer.name) &&
-  hasText(reviewer.reviewedDate);
+  hasText(reviewer.reviewedDate) &&
+  isIsoDate(reviewer.reviewedDate);
 
 export const getQuranImportRequirements = (): QuranImportRequirement[] => [
   {
@@ -139,6 +150,12 @@ export const validateQuranContentBundle = (
     blockers.push('Every reviewer entry must include name and review date.');
   }
 
+  bundle.reviewers.forEach((reviewer) => {
+    if (hasText(reviewer.reviewedDate) && !isIsoDate(reviewer.reviewedDate)) {
+      blockers.push(`Reviewer ${reviewer.name.trim() || 'entry'} review date must use YYYY-MM-DD.`);
+    }
+  });
+
   if (!hasText(bundle.audioLicenseNote)) {
     blockers.push('Certified recitation audio license is required.');
   }
@@ -157,6 +174,10 @@ export const validateQuranContentBundle = (
       !matchesText(surah.verification.sourceReference, sourceReference)
     ) {
       blockers.push(`Surah ${surah.surahNumber}: surah source metadata must match the bundle source.`);
+    }
+
+    if (hasText(surah.verification.verifiedDate) && !isIsoDate(surah.verification.verifiedDate)) {
+      blockers.push(`Surah ${surah.surahNumber}: verification date must use YYYY-MM-DD.`);
     }
 
     const hasContiguousAyahNumbers = surah.ayahs.every((ayah, index) => ayah.ayahNumber === index + 1);
