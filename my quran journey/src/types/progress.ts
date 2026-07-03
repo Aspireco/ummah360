@@ -8,6 +8,7 @@ export interface ProgressSettings {
   transliterationEnabled: boolean;
   reduceSoundEffects: boolean;
   analyticsEnabled: boolean;
+  readingSupportEnabled: boolean;
 }
 
 export interface ChildProfile {

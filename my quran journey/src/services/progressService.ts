@@ -24,6 +24,7 @@ const defaultSettings: ProgressSettings = {
   transliterationEnabled: true,
   reduceSoundEffects: false,
   analyticsEnabled: false,
+  readingSupportEnabled: false,
 };
 
 export const createDefaultProgress = (): ChildProgress => ({

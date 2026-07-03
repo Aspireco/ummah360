@@ -62,7 +62,7 @@ import {
   validateParentGateAnswer,
 } from '@/services/parentGateService';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
-import { getTextScalingDefaults } from '@/utils/accessibility';
+import { getReadingSupportDefaults, getTextScalingDefaults } from '@/utils/accessibility';
 import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
@@ -336,9 +336,17 @@ const testTraceValidation = () => {
 
 const testAccessibilityDefaults = () => {
   const defaults = getTextScalingDefaults();
+  const standardProgress = createDefaultProgress();
+  const supportedProgress = updateSettings(standardProgress, { readingSupportEnabled: true });
+  const readingSupport = getReadingSupportDefaults(supportedProgress.settings);
 
   assert(defaults.allowFontScaling, 'Text scaling should remain enabled for accessibility.');
   assert(defaults.maxFontSizeMultiplier >= 1.3, 'Text scaling should allow a meaningful accessibility increase.');
+  assert(standardProgress.settings.readingSupportEnabled === false, 'Reading support should be off by default.');
+  assert(supportedProgress.settings.readingSupportEnabled, 'Reading support should be parent-controlled.');
+  assert(readingSupport.maxFontSizeMultiplier >= 1.4, 'Reading support should allow larger text scaling.');
+  assert(readingSupport.lineHeightMultiplier >= 1.15, 'Reading support should increase line height.');
+  assert(readingSupport.letterSpacing === 0, 'Reading support should not use negative letter spacing.');
 };
 
 const testGameLogic = () => {

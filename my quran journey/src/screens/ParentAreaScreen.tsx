@@ -228,6 +228,14 @@ export const ParentAreaScreen = () => {
           onValueChange={(value) => setSettings({ reduceSoundEffects: value })}
         />
         <SettingSwitch
+          label="Reading support"
+          value={progress.settings.readingSupportEnabled}
+          onValueChange={(value) => setSettings({ readingSupportEnabled: value })}
+        />
+        <Text style={styles.sourceNote}>
+          Increases reading comfort defaults while keeping Arabic and Quran text spacing neutral.
+        </Text>
+        <SettingSwitch
           label={analyticsConsent.label}
           value={progress.settings.analyticsEnabled}
           onValueChange={(value) => setSettings({ analyticsEnabled: value })}
