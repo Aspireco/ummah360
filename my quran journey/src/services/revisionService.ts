@@ -8,6 +8,13 @@ export interface RevisionQueueItem {
   strength: number;
 }
 
+export interface SurahRevisionQueueItem {
+  surahNumber: number;
+  title: string;
+  dueDate: string;
+  strength: number;
+}
+
 const intervalsByStrength = [1, 3, 7, 14, 30];
 
 const toDateKey = (date: Date): string => date.toISOString().slice(0, 10);
@@ -51,6 +58,29 @@ export const createRevisionQueue = (
         strength: review.strength,
       };
     })
+    .sort((left, right) => {
+      if (left.dueDate !== right.dueDate) {
+        return left.dueDate.localeCompare(right.dueDate);
+      }
+
+      return left.strength - right.strength;
+    });
+};
+
+export const createSurahRevisionQueue = (
+  progress: ChildProgress,
+  today = new Date(),
+): SurahRevisionQueueItem[] => {
+  const todayKey = toDateKey(today);
+
+  return Object.entries(progress.surahReview)
+    .filter(([, review]) => review.dueDate <= todayKey)
+    .map(([surahNumber, review]) => ({
+      surahNumber: Number.parseInt(surahNumber, 10),
+      title: `Review Surah ${surahNumber}`,
+      dueDate: review.dueDate,
+      strength: review.strength,
+    }))
     .sort((left, right) => {
       if (left.dueDate !== right.dueDate) {
         return left.dueDate.localeCompare(right.dueDate);

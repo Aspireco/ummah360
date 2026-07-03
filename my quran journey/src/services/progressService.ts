@@ -154,15 +154,24 @@ export const recordGameCompleted = (progress: ChildProgress, gameId: string): Ch
     starsEarned: progress.starsEarned + 1,
   });
 
-export const markSurahPracticed = (progress: ChildProgress, surahNumber: number): ChildProgress =>
+export const markSurahPracticed = (
+  progress: ChildProgress,
+  surahNumber: number,
+  today = new Date(),
+  correct = true,
+): ChildProgress =>
   touchPracticeDate({
     ...progress,
     surahsPracticed: {
       ...progress.surahsPracticed,
       [surahNumber]: (progress.surahsPracticed[surahNumber] ?? 0) + 1,
     },
+    surahReview: {
+      ...progress.surahReview,
+      [surahNumber]: scheduleNextReview(progress.surahReview[surahNumber], today, correct),
+    },
     starsEarned: progress.starsEarned + 1,
-  });
+  }, today);
 
 export const updateSettings = (
   progress: ChildProgress,

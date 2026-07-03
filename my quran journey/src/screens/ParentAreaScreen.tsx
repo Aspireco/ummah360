@@ -9,7 +9,8 @@ import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
-import { createRevisionQueue } from '@/services/revisionService';
+import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
+import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { UiLanguage } from '@/types/progress';
@@ -23,6 +24,8 @@ export const ParentAreaScreen = () => {
   const summary = summarizeProgress(progress);
   const curriculum = getCurriculumPlan(progress);
   const revisionQueue = createRevisionQueue(progress);
+  const surahRevisionQueue = createSurahRevisionQueue(progress);
+  const roadmap = createCurriculumRoadmap(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -105,6 +108,45 @@ export const ParentAreaScreen = () => {
             </View>
           ))
         )}
+      </SectionPanel>
+
+      <SectionPanel title="Quran revision" caption="Memorization practice is scheduled gently and parent-supervised." tone="warm">
+        {surahRevisionQueue.length === 0 ? (
+          <Text style={styles.bodyText}>No due Quran revision yet. Practiced surahs will appear here on their review date.</Text>
+        ) : (
+          surahRevisionQueue.slice(0, 4).map((item) => (
+            <View key={item.surahNumber} style={styles.revisionRow}>
+              <View style={styles.revisionCopy}>
+                <Text style={styles.bodyText}>{item.title}</Text>
+                <Text style={styles.sourceNote}>Due {item.dueDate}</Text>
+              </View>
+              <Text style={styles.revisionStrength}>S{item.strength}</Text>
+            </View>
+          ))
+        )}
+      </SectionPanel>
+
+      <SectionPanel title="30 / 90 / year roadmap" caption="Concrete parent-visible progression." tone="cool">
+        <Text style={styles.curriculumLabel}>Next 30 days</Text>
+        {roadmap.thirtyDay.map((item) => (
+          <View key={item.id} style={styles.roadmapRow}>
+            <Text style={styles.roadmapLabel}>{item.label}</Text>
+            <View style={styles.roadmapCopy}>
+              <Text style={styles.bodyText}>{item.focus}</Text>
+              <Text style={styles.sourceNote}>{item.parentRole}</Text>
+            </View>
+          </View>
+        ))}
+        <Text style={styles.curriculumLabel}>90-day milestones</Text>
+        {roadmap.ninetyDay.map((item) => (
+          <View key={item.id} style={styles.roadmapRow}>
+            <Text style={styles.roadmapLabel}>{item.label}</Text>
+            <View style={styles.roadmapCopy}>
+              <Text style={styles.bodyText}>{item.focus}</Text>
+              <Text style={styles.sourceNote}>{item.parentRole}</Text>
+            </View>
+          </View>
+        ))}
       </SectionPanel>
 
       <SectionPanel title={t('language')} caption="Choose how much Arabic appears in the interface." tone="plain">
@@ -296,6 +338,27 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 16,
     fontWeight: '900',
+  },
+  roadmapRow: {
+    minHeight: 68,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    padding: spacing.md,
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  roadmapLabel: {
+    width: 70,
+    color: colors.primary,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '900',
+  },
+  roadmapCopy: {
+    flex: 1,
+    gap: spacing.xs,
   },
   sourceNote: {
     ...typography.caption,
