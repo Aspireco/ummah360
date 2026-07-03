@@ -11,6 +11,7 @@ import {
 } from '@/services/contentVerificationService';
 import {
   createDefaultProgress,
+  applyPlacementResult,
   completeChildOnboarding,
   completeParentOnboarding,
   loadProgress,
@@ -103,6 +104,10 @@ const testLearningPlanService = () => {
   assert(placement.correctCount === 3, 'Placement should count correct answers.');
   assert(placement.level === 'sprout', 'Three correct placement answers should place child at sprout level.');
   assert(placement.recommendedStart === 'letter-forms', 'Sprout placement should start at letter forms.');
+
+  const placedProgress = applyPlacementResult(createDefaultProgress(), placement);
+  assert(placedProgress.profile?.placementLevel === 'sprout', 'Placement result should update profile placement level.');
+  assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
 };
 
 const testParentGateService = () => {

@@ -21,6 +21,7 @@ export interface ChildProfile {
 export interface OnboardingState {
   parentComplete: boolean;
   childComplete: boolean;
+  placementComplete: boolean;
   completedAt?: string;
 }
 

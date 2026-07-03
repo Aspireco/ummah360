@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { PlacementResult } from '@/services/learningPlanService';
 import type {
   ChildProfile,
   ChildProgress,
@@ -26,6 +27,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   onboarding: {
     parentComplete: false,
     childComplete: false,
+    placementComplete: false,
   },
   lettersLearned: [],
   lettersPracticed: [],
@@ -194,6 +196,30 @@ export const completeChildOnboarding = (
     parentComplete: true,
     childComplete: true,
     completedAt: new Date().toISOString(),
+  },
+});
+
+export const applyPlacementResult = (
+  progress: ChildProgress,
+  result: PlacementResult,
+): ChildProgress => ({
+  ...progress,
+  profile: {
+    ...(progress.profile ?? {
+      displayName: 'Learner',
+      ageBand: '7-9',
+      dailyGoalMinutes: 7,
+      guideId: 'noor-lantern',
+      createdAt: new Date().toISOString(),
+    }),
+    placementLevel: result.level,
+  },
+  onboarding: {
+    ...progress.onboarding,
+    parentComplete: true,
+    childComplete: true,
+    placementComplete: true,
+    completedAt: progress.onboarding.completedAt ?? new Date().toISOString(),
   },
 });
 
