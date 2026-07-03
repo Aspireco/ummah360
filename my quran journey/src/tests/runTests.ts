@@ -49,6 +49,7 @@ import {
   getPriorityInsight,
 } from '@/services/learningInsightService';
 import {
+  createDailySessionSummary,
   createGuidedDailySession,
 } from '@/services/dailySessionService';
 import {
@@ -211,6 +212,8 @@ const testDailySessionService = () => {
   const progressedSession = createGuidedDailySession(progress, [firstStep.id], new Date('2026-01-01T08:00:00Z'));
   const completedSession = createGuidedDailySession(progress, session.steps.map((step) => step.id), new Date('2026-01-01T08:00:00Z'));
   const recorded = recordDailySessionCompleted(progress, new Date('2026-01-06T08:00:00Z'));
+  const openSummary = createDailySessionSummary(progress, new Date('2026-01-06T08:00:00Z'));
+  const completeSummary = createDailySessionSummary(recorded, new Date('2026-01-06T20:00:00Z'));
 
   assert(firstStep.status === 'current', 'First session step should start as current.');
   assert(firstStep.destination.routeName === 'LetterLesson', 'Arabic session step should route to letter lesson.');
@@ -225,6 +228,12 @@ const testDailySessionService = () => {
   assert(completedSession.isComplete, 'Session should be complete when all step ids are marked complete.');
   assert(recorded.dailySessionsCompleted['2026-01-06'] === 1, 'Daily session completion should be persisted by date.');
   assert(recorded.flowersEarned === progress.flowersEarned + 2, 'Daily session completion should award a calm completion reward.');
+  assert(!openSummary.completedToday, 'Daily session summary should start incomplete before today is recorded.');
+  assert(openSummary.actionLabel === "Start today's path", 'Daily session summary should invite the child to begin when not complete.');
+  assert(completeSummary.completedToday, 'Daily session summary should detect a completed path on the same day.');
+  assert(completeSummary.title === "Today's path complete", 'Daily session summary should change the home title after completion.');
+  assert(completeSummary.actionLabel === 'Practice again', 'Daily session summary should frame extra practice as optional after completion.');
+  assert(completeSummary.caption.includes('optional'), 'Daily session summary should avoid pressure after completion.');
 };
 
 const testRevisionService = () => {

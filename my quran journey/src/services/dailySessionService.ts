@@ -31,6 +31,16 @@ export interface GuidedDailySession {
   completionMessage: string;
 }
 
+export interface DailySessionSummary {
+  completedToday: boolean;
+  completionsToday: number;
+  title: string;
+  caption: string;
+  actionLabel: string;
+}
+
+const toDateKey = (date: Date): string => date.toISOString().slice(0, 10);
+
 const toDestination = (item: DailyPlanItem): DailySessionDestination => {
   if ((item.kind === 'arabic' || item.kind === 'revision') && item.targetId) {
     return {
@@ -64,6 +74,24 @@ const toRespectNote = (item: DailyPlanItem): string | undefined => {
   }
 
   return 'Quran ayah text stays hidden until verified sources, licensed recitation, and qualified review are complete.';
+};
+
+export const createDailySessionSummary = (
+  progress: ChildProgress,
+  today = new Date(),
+): DailySessionSummary => {
+  const completionsToday = progress.dailySessionsCompleted[toDateKey(today)] ?? 0;
+  const completedToday = completionsToday > 0;
+
+  return {
+    completedToday,
+    completionsToday,
+    title: completedToday ? "Today's path complete" : "Today's path",
+    caption: completedToday
+      ? 'Beautiful effort logged. Extra practice is optional and never required for a streak.'
+      : 'Short, adaptive practice for steady memory.',
+    actionLabel: completedToday ? 'Practice again' : "Start today's path",
+  };
 };
 
 export const createGuidedDailySession = (

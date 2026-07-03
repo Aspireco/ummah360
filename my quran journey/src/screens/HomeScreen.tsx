@@ -7,6 +7,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
+import { createDailySessionSummary } from '@/services/dailySessionService';
 import { createDailyPlan, type DailyPlanItem } from '@/services/learningPlanService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, shadows, spacing, typography } from '@/theme/theme';
@@ -21,6 +22,7 @@ export const HomeScreen = ({ navigation }: Props) => {
   const learnedCount = progress.lettersLearned.length;
   const progressPercent = Math.round((learnedCount / arabicLetters.length) * 100);
   const dailyPlan = createDailyPlan(progress);
+  const dailySessionSummary = createDailySessionSummary(progress);
 
   const openPlanItem = (item: DailyPlanItem) => {
     if (item.kind === 'arabic' && item.targetId) {
@@ -79,18 +81,24 @@ export const HomeScreen = ({ navigation }: Props) => {
       </View>
 
       <SectionPanel
-        title="Today's path"
-        caption="Short, adaptive practice for steady memory."
-        tone="cool"
+        title={dailySessionSummary.title}
+        caption={dailySessionSummary.caption}
+        tone={dailySessionSummary.completedToday ? 'warm' : 'cool'}
         trailing={<Text style={styles.percent}>{dailyPlan.goalMinutes}m</Text>}
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Start today's path"
-          style={({ pressed }) => [styles.guidedAction, pressed && styles.pressed]}
+          accessibilityLabel={dailySessionSummary.actionLabel}
+          style={({ pressed }) => [
+            styles.guidedAction,
+            dailySessionSummary.completedToday && styles.guidedActionComplete,
+            pressed && styles.pressed,
+          ]}
           onPress={() => navigation.navigate('DailySession')}
         >
-          <Text style={styles.guidedActionText}>Start today's path</Text>
+          <Text style={[styles.guidedActionText, dailySessionSummary.completedToday && styles.guidedActionTextComplete]}>
+            {dailySessionSummary.actionLabel}
+          </Text>
         </Pressable>
         <View style={styles.planList}>
           {dailyPlan.items.map((item, index) => (
@@ -318,10 +326,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
+  guidedActionComplete: {
+    backgroundColor: colors.secondary,
+  },
   guidedActionText: {
     color: colors.white,
     fontSize: 15,
     fontWeight: '900',
+  },
+  guidedActionTextComplete: {
+    color: colors.primaryDark,
   },
   planItem: {
     minHeight: 72,
