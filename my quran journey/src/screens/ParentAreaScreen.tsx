@@ -8,6 +8,7 @@ import { translate } from '@/i18n';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
+import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { createRevisionQueue } from '@/services/revisionService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
@@ -144,6 +145,9 @@ export const ParentAreaScreen = () => {
             <View style={styles.verificationCopy}>
               <Text style={styles.bodyText}>{surah.surahNameEnglish}</Text>
               <Text style={styles.surahArabic}>{surah.surahNameArabic}</Text>
+              <Text style={styles.sourceNote}>
+                {createQuranReleaseChecklist(surah).blockers[0] ?? 'Ready for release.'}
+              </Text>
             </View>
             <VerificationBadge verification={surah.verification} />
           </View>

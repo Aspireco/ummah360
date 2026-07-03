@@ -9,6 +9,7 @@ import {
   canPublishQuranContent,
   isVerified,
 } from '@/services/contentVerificationService';
+import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import {
   createDefaultProgress,
   applyPlacementResult,
@@ -202,9 +203,44 @@ const testGameLogic = () => {
 
 const testContentVerification = () => {
   const placeholder = placeholderSurahs[0];
+  const verifiedSurah = {
+    surahNumber: 112,
+    surahNameArabic: 'Al-Ikhlas',
+    surahNameEnglish: 'Al-Ikhlas',
+    ayahs: [
+      {
+        ayahNumber: 1,
+        arabicText: 'verified arabic text',
+        translation: 'verified translation',
+        transliteration: 'verified transliteration',
+        audioKey: 'surahs/112/001',
+        verifiedSource: {
+          sourceName: 'Reviewed Mushaf source',
+          sourceReference: 'Checksum abc123',
+        },
+        reviewStatus: 'verified' as const,
+      },
+    ],
+    verification: {
+      status: 'verified' as const,
+      sourceName: 'Reviewed Mushaf source',
+      sourceReference: 'Checksum abc123',
+      verifiedBy: 'Qualified reviewer',
+      verifiedDate: '2026-01-01',
+    },
+  };
+  const placeholderChecklist = createQuranReleaseChecklist(placeholder);
+  const verifiedChecklist = createQuranReleaseChecklist(verifiedSurah);
 
   assert(!isVerified(placeholder.verification), 'Placeholder verification should not be treated as verified.');
   assert(!canPublishQuranContent(placeholder), 'Placeholder Quran content should be blocked from production use.');
+  assert(!placeholderChecklist.canRelease, 'Placeholder Quran content should fail release checklist.');
+  assert(
+    placeholderChecklist.blockers.includes('Verified Mushaf source metadata is missing.'),
+    'Release checklist should explain missing source metadata.',
+  );
+  assert(verifiedChecklist.canRelease, 'Verified Quran content should pass release checklist.');
+  assert(verifiedChecklist.blockers.length === 0, 'Verified Quran content should have no release blockers.');
 };
 
 const testLearningAudioAssets = () => {
