@@ -11,13 +11,25 @@ import {
 } from '@/services/contentVerificationService';
 import {
   createDefaultProgress,
+  completeChildOnboarding,
+  completeParentOnboarding,
   loadProgress,
   markLetterLearned,
   recordGameCompleted,
   saveProgress,
+  updateChildProfile,
   type StorageAdapter,
 } from '@/services/progressService';
+import {
+  createDailyPlan,
+  scorePlacement,
+} from '@/services/learningPlanService';
+import {
+  createParentGateChallenge,
+  validateParentGateAnswer,
+} from '@/services/parentGateService';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
+import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
 const assert = (condition: boolean, message: string) => {
@@ -51,14 +63,78 @@ const testArabicLetters = () => {
 const testProgressService = async () => {
   const storage = createMemoryStorage();
   const initial = createDefaultProgress();
-  const updated = recordGameCompleted(markLetterLearned(initial, 'alif'), 'letter-pop');
+  const profiled = updateChildProfile(initial, {
+    displayName: 'Amina',
+    ageBand: '7-9',
+    dailyGoalMinutes: 8,
+  });
+  const onboarded = completeChildOnboarding(completeParentOnboarding(profiled), 'noor-lantern');
+  const updated = recordGameCompleted(markLetterLearned(onboarded, 'alif'), 'letter-pop');
 
   await saveProgress(updated, storage);
   const loaded = await loadProgress(storage);
 
+  assert(loaded.profile?.displayName === 'Amina', 'Saved progress should preserve child profile name.');
+  assert(loaded.profile?.guideId === 'noor-lantern', 'Saved progress should preserve child guide choice.');
+  assert(loaded.onboarding.parentComplete, 'Saved progress should preserve parent onboarding state.');
+  assert(loaded.onboarding.childComplete, 'Saved progress should preserve child onboarding state.');
   assert(loaded.lettersLearned.includes('alif'), 'Saved progress should include learned letter.');
   assert(loaded.gamesCompleted['letter-pop'] === 1, 'Saved progress should include completed game count.');
   assert(loaded.starsEarned >= 2, 'Progress should award stars for lessons and games.');
+};
+
+const testLearningPlanService = () => {
+  const progress = markLetterLearned(createDefaultProgress(), 'alif');
+  const plan = createDailyPlan(progress);
+
+  assert(plan.goalMinutes === 7, 'Default daily plan should use a seven-minute goal.');
+  assert(plan.items.length === 3, 'Daily plan should include Arabic, Quran readiness, and revision items.');
+  assert(plan.items[0].kind === 'arabic', 'First daily plan item should focus on Arabic.');
+  assert(plan.items[0].targetId === 'ba', 'Daily plan should choose the first unlearned Arabic letter.');
+  assert(plan.items.some((item) => item.kind === 'quran-readiness'), 'Daily plan should include Quran readiness.');
+
+  const placement = scorePlacement([
+    { skillId: 'letter-alif', correct: true },
+    { skillId: 'letter-ba', correct: true },
+    { skillId: 'harakah-fatha', correct: true },
+    { skillId: 'blend-bab', correct: false },
+  ]);
+
+  assert(placement.correctCount === 3, 'Placement should count correct answers.');
+  assert(placement.level === 'sprout', 'Three correct placement answers should place child at sprout level.');
+  assert(placement.recommendedStart === 'letter-forms', 'Sprout placement should start at letter forms.');
+};
+
+const testParentGateService = () => {
+  const challenge = createParentGateChallenge('amina');
+
+  assert(challenge.question.length > 0, 'Parent gate challenge should include a question.');
+  assert(challenge.answer > 0, 'Parent gate challenge should include a positive numeric answer.');
+  assert(validateParentGateAnswer(challenge.answer.toString(), challenge), 'Parent gate should accept the correct answer.');
+  assert(!validateParentGateAnswer((challenge.answer + 1).toString(), challenge), 'Parent gate should reject the wrong answer.');
+};
+
+const testTraceValidation = () => {
+  const shortTrace = evaluateTrace(
+    [
+      { x: 10, y: 10 },
+      { x: 14, y: 12 },
+    ],
+    { width: 180, height: 180 },
+  );
+
+  const completeTrace = evaluateTrace(
+    Array.from({ length: 18 }, (_, index) => ({
+      x: 18 + index * 7,
+      y: 28 + Math.sin(index / 2) * 22 + index * 3,
+    })),
+    { width: 180, height: 180 },
+  );
+
+  assert(!shortTrace.complete, 'Very short traces should not complete the tracing activity.');
+  assert(shortTrace.feedbackKey === 'traceKeepGoing', 'Short traces should ask the child to keep going.');
+  assert(completeTrace.complete, 'Long traces with movement and coverage should complete the activity.');
+  assert(completeTrace.feedbackKey === 'traceComplete', 'Complete traces should return completion feedback.');
 };
 
 const testGameLogic = () => {
@@ -96,6 +172,9 @@ const testLearningAudioAssets = () => {
 const run = async () => {
   testArabicLetters();
   await testProgressService();
+  testLearningPlanService();
+  testParentGateService();
+  testTraceValidation();
   testGameLogic();
   testContentVerification();
   testLearningAudioAssets();

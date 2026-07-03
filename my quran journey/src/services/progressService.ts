@@ -1,5 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { ChildProgress, ProgressSettings, ProgressSummary } from '@/types/progress';
+import type {
+  ChildProfile,
+  ChildProgress,
+  GuideId,
+  ProgressSettings,
+  ProgressSummary,
+} from '@/types/progress';
 
 const STORAGE_KEY = 'quranGarden.progress.v2';
 
@@ -17,6 +23,10 @@ const defaultSettings: ProgressSettings = {
 };
 
 export const createDefaultProgress = (): ChildProgress => ({
+  onboarding: {
+    parentComplete: false,
+    childComplete: false,
+  },
   lettersLearned: [],
   lettersPracticed: [],
   gamesCompleted: {},
@@ -63,6 +73,10 @@ export const loadProgress = async (
     return {
       ...createDefaultProgress(),
       ...parsed,
+      onboarding: {
+        ...createDefaultProgress().onboarding,
+        ...(parsed.onboarding ?? {}),
+      },
       lettersLearned: unique(parsed.lettersLearned ?? []),
       lettersPracticed: unique(parsed.lettersPracticed ?? []),
       lanternBadges: unique(parsed.lanternBadges ?? []),
@@ -134,6 +148,52 @@ export const updateSettings = (
   settings: {
     ...progress.settings,
     ...settings,
+  },
+});
+
+export const updateChildProfile = (
+  progress: ChildProgress,
+  profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>,
+): ChildProgress => ({
+  ...progress,
+  profile: {
+    displayName: profile.displayName.trim() || 'Learner',
+    ageBand: profile.ageBand,
+    dailyGoalMinutes: Math.min(Math.max(Math.round(profile.dailyGoalMinutes), 5), 15),
+    guideId: progress.profile?.guideId ?? 'noor-lantern',
+    placementLevel: progress.profile?.placementLevel ?? 'seed',
+    createdAt: progress.profile?.createdAt ?? new Date().toISOString(),
+  },
+});
+
+export const completeParentOnboarding = (progress: ChildProgress): ChildProgress => ({
+  ...progress,
+  onboarding: {
+    ...progress.onboarding,
+    parentComplete: true,
+  },
+});
+
+export const completeChildOnboarding = (
+  progress: ChildProgress,
+  guideId: GuideId,
+): ChildProgress => ({
+  ...progress,
+  profile: {
+    ...(progress.profile ?? {
+      displayName: 'Learner',
+      ageBand: '7-9',
+      dailyGoalMinutes: 7,
+      placementLevel: 'seed',
+      createdAt: new Date().toISOString(),
+    }),
+    guideId,
+  },
+  onboarding: {
+    ...progress.onboarding,
+    parentComplete: true,
+    childComplete: true,
+    completedAt: new Date().toISOString(),
   },
 });
 

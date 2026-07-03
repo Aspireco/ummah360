@@ -1,4 +1,6 @@
 export type UiLanguage = 'en' | 'ar' | 'bilingual';
+export type AgeBand = '4-6' | '7-9' | '10-12';
+export type GuideId = 'noor-lantern' | 'safa-sprout' | 'atlas-ink';
 
 export interface ProgressSettings {
   language: UiLanguage;
@@ -7,7 +9,24 @@ export interface ProgressSettings {
   reduceSoundEffects: boolean;
 }
 
+export interface ChildProfile {
+  displayName: string;
+  ageBand: AgeBand;
+  dailyGoalMinutes: number;
+  guideId: GuideId;
+  placementLevel: 'seed' | 'sprout' | 'reader';
+  createdAt: string;
+}
+
+export interface OnboardingState {
+  parentComplete: boolean;
+  childComplete: boolean;
+  completedAt?: string;
+}
+
 export interface ChildProgress {
+  profile?: ChildProfile;
+  onboarding: OnboardingState;
   lettersLearned: string[];
   lettersPracticed: string[];
   gamesCompleted: Record<string, number>;
