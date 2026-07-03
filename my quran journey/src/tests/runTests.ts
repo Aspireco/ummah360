@@ -16,6 +16,7 @@ import {
   completeParentOnboarding,
   loadProgress,
   markLetterLearned,
+  markLetterPracticed,
   recordGameCompleted,
   saveProgress,
   updateChildProfile,
@@ -25,6 +26,10 @@ import {
   createDailyPlan,
   scorePlacement,
 } from '@/services/learningPlanService';
+import {
+  createRevisionQueue,
+  scheduleNextReview,
+} from '@/services/revisionService';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import {
   createParentGateChallenge,
@@ -87,7 +92,7 @@ const testProgressService = async () => {
 };
 
 const testLearningPlanService = () => {
-  const progress = markLetterLearned(createDefaultProgress(), 'alif');
+  const progress = markLetterPracticed(markLetterLearned(createDefaultProgress(), 'alif'), 'alif', new Date('2026-01-01T08:00:00Z'));
   const plan = createDailyPlan(progress);
 
   assert(plan.goalMinutes === 7, 'Default daily plan should use a seven-minute goal.');
@@ -110,6 +115,21 @@ const testLearningPlanService = () => {
   const placedProgress = applyPlacementResult(createDefaultProgress(), placement);
   assert(placedProgress.profile?.placementLevel === 'sprout', 'Placement result should update profile placement level.');
   assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
+};
+
+const testRevisionService = () => {
+  const firstReview = scheduleNextReview(undefined, new Date('2026-01-01T08:00:00Z'), true);
+  const strongerReview = scheduleNextReview(firstReview, new Date('2026-01-02T08:00:00Z'), true);
+  const resetReview = scheduleNextReview(strongerReview, new Date('2026-01-03T08:00:00Z'), false);
+  const progress = markLetterPracticed(createDefaultProgress(), 'ba', new Date('2026-01-01T08:00:00Z'));
+  const dueQueue = createRevisionQueue(progress, new Date('2026-01-02T08:00:00Z'));
+
+  assert(firstReview.strength === 1, 'First correct review should start at strength one.');
+  assert(firstReview.dueDate === '2026-01-02', 'First correct review should be due the next day.');
+  assert(strongerReview.strength === 2, 'Second correct review should increase review strength.');
+  assert(strongerReview.dueDate === '2026-01-05', 'Second correct review should space to three days.');
+  assert(resetReview.strength === 1, 'Incorrect review should reset strength to one.');
+  assert(dueQueue[0]?.targetId === 'ba', 'Revision queue should include due practiced letters.');
 };
 
 const testParentGateService = () => {
@@ -209,6 +229,7 @@ const run = async () => {
   testArabicLetters();
   await testProgressService();
   testLearningPlanService();
+  testRevisionService();
   testParentGateService();
   testCurriculumService();
   testTraceValidation();

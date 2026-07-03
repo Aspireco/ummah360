@@ -25,11 +25,19 @@ export interface OnboardingState {
   completedAt?: string;
 }
 
+export interface ReviewState {
+  strength: number;
+  lastPracticedDate: string;
+  dueDate: string;
+}
+
 export interface ChildProgress {
   profile?: ChildProfile;
   onboarding: OnboardingState;
   lettersLearned: string[];
   lettersPracticed: string[];
+  letterReview: Record<string, ReviewState>;
+  surahReview: Record<number, ReviewState>;
   gamesCompleted: Record<string, number>;
   starsEarned: number;
   flowersEarned: number;

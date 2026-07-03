@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PlacementResult } from '@/services/learningPlanService';
+import { scheduleNextReview } from '@/services/revisionService';
 import type {
   ChildProfile,
   ChildProgress,
@@ -31,6 +32,8 @@ export const createDefaultProgress = (): ChildProgress => ({
   },
   lettersLearned: [],
   lettersPracticed: [],
+  letterReview: {},
+  surahReview: {},
   gamesCompleted: {},
   starsEarned: 0,
   flowersEarned: 0,
@@ -81,6 +84,8 @@ export const loadProgress = async (
       },
       lettersLearned: unique(parsed.lettersLearned ?? []),
       lettersPracticed: unique(parsed.lettersPracticed ?? []),
+      letterReview: parsed.letterReview ?? {},
+      surahReview: parsed.surahReview ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
       harakatUnlocked: unique(parsed.harakatUnlocked ?? ['fatha', 'kasra', 'damma']),
       settings: {
@@ -105,22 +110,39 @@ export const resetProgress = async (storage: StorageAdapter = AsyncStorage): Pro
   return createDefaultProgress();
 };
 
-export const markLetterLearned = (progress: ChildProgress, letterId: string): ChildProgress =>
+export const markLetterLearned = (
+  progress: ChildProgress,
+  letterId: string,
+  today = new Date(),
+): ChildProgress =>
   touchPracticeDate({
     ...progress,
     lettersLearned: unique([...progress.lettersLearned, letterId]),
     lettersPracticed: unique([...progress.lettersPracticed, letterId]),
+    letterReview: {
+      ...progress.letterReview,
+      [letterId]: scheduleNextReview(progress.letterReview[letterId], today, true),
+    },
     starsEarned: progress.lettersLearned.includes(letterId)
       ? progress.starsEarned
       : progress.starsEarned + 1,
-  });
+  }, today);
 
-export const markLetterPracticed = (progress: ChildProgress, letterId: string): ChildProgress =>
+export const markLetterPracticed = (
+  progress: ChildProgress,
+  letterId: string,
+  today = new Date(),
+  correct = true,
+): ChildProgress =>
   touchPracticeDate({
     ...progress,
     lettersPracticed: unique([...progress.lettersPracticed, letterId]),
+    letterReview: {
+      ...progress.letterReview,
+      [letterId]: scheduleNextReview(progress.letterReview[letterId], today, correct),
+    },
     flowersEarned: progress.flowersEarned + 1,
-  });
+  }, today);
 
 export const recordGameCompleted = (progress: ChildProgress, gameId: string): ChildProgress =>
   touchPracticeDate({

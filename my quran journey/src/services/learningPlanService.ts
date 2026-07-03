@@ -1,4 +1,5 @@
 import { arabicLetters } from '@/data/arabicLetters';
+import { createRevisionQueue } from '@/services/revisionService';
 import type { ChildProgress } from '@/types/progress';
 
 export type DailyPlanKind = 'arabic' | 'quran-readiness' | 'revision';
@@ -62,10 +63,8 @@ export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
 export const createDailyPlan = (progress: ChildProgress): DailyPlan => {
   const nextLetter =
     arabicLetters.find((letter) => !progress.lettersLearned.includes(letter.id)) ?? arabicLetters[0];
-  const practicedButUnlearned = progress.lettersPracticed.find(
-    (letterId) => !progress.lettersLearned.includes(letterId),
-  );
-  const reviewLetterId = practicedButUnlearned ?? progress.lettersLearned[progress.lettersLearned.length - 1] ?? nextLetter.id;
+  const dueReview = createRevisionQueue(progress)[0];
+  const reviewLetterId = dueReview?.targetId ?? progress.lettersLearned[progress.lettersLearned.length - 1] ?? nextLetter.id;
 
   return {
     greetingName: progress.profile?.displayName?.trim() || 'learner',
@@ -89,8 +88,8 @@ export const createDailyPlan = (progress: ChildProgress): DailyPlan => {
       {
         id: `revision-${reviewLetterId}`,
         kind: 'revision',
-        title: 'Gentle review',
-        subtitle: 'Bring back one sound before it fades.',
+        title: dueReview?.title ?? 'Gentle review',
+        subtitle: dueReview ? 'This sound is due today.' : 'Bring back one sound before it fades.',
         targetId: reviewLetterId,
       },
     ],

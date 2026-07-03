@@ -8,6 +8,7 @@ import { translate } from '@/i18n';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
+import { createRevisionQueue } from '@/services/revisionService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { UiLanguage } from '@/types/progress';
@@ -20,6 +21,7 @@ export const ParentAreaScreen = () => {
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
   const summary = summarizeProgress(progress);
   const curriculum = getCurriculumPlan(progress);
+  const revisionQueue = createRevisionQueue(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -86,6 +88,22 @@ export const ParentAreaScreen = () => {
         <Text style={styles.sourceNote}>
           Weekly balance: {curriculum.weeklyBalance.arabicMinutes}m Arabic, {curriculum.weeklyBalance.quranMinutes}m Quran readiness, {curriculum.weeklyBalance.reviewMinutes}m review.
         </Text>
+      </SectionPanel>
+
+      <SectionPanel title="Revision queue" caption="Spaced review keeps weak sounds from fading." tone="plain">
+        {revisionQueue.length === 0 ? (
+          <Text style={styles.bodyText}>No due review right now. The next queue appears after practice is spaced over time.</Text>
+        ) : (
+          revisionQueue.slice(0, 4).map((item) => (
+            <View key={item.targetId} style={styles.revisionRow}>
+              <View style={styles.revisionCopy}>
+                <Text style={styles.bodyText}>{item.title}</Text>
+                <Text style={styles.sourceNote}>Due {item.dueDate}</Text>
+              </View>
+              <Text style={styles.revisionStrength}>S{item.strength}</Text>
+            </View>
+          ))
+        )}
       </SectionPanel>
 
       <SectionPanel title={t('language')} caption="Choose how much Arabic appears in the interface." tone="plain">
@@ -254,6 +272,26 @@ const styles = StyleSheet.create({
   curriculumMastery: {
     ...typography.caption,
     color: colors.muted,
+  },
+  revisionRow: {
+    minHeight: 56,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  revisionCopy: {
+    flex: 1,
+  },
+  revisionStrength: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '900',
   },
   sourceNote: {
     ...typography.caption,
