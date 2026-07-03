@@ -7,6 +7,7 @@ import { placeholderSurahs } from '@/data/surahs.placeholder';
 import { translate } from '@/i18n';
 import { getAnalyticsConsentSummary } from '@/services/analyticsService';
 import { getCurriculumPlan } from '@/services/curriculumService';
+import { createLearningInsights } from '@/services/learningInsightService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
 import { getQuranImportRequirements } from '@/services/quranImportService';
@@ -33,6 +34,7 @@ export const ParentAreaScreen = () => {
   const certificate = getCertificateEligibility(progress);
   const quranImportRequirements = getQuranImportRequirements();
   const analyticsConsent = getAnalyticsConsentSummary(progress.settings);
+  const learningInsights = createLearningInsights(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -105,6 +107,21 @@ export const ParentAreaScreen = () => {
             {certificate.eligible ? 'Ready to celebrate respectfully with a parent.' : 'Keep practicing before printing.'}
           </Text>
         </View>
+      </SectionPanel>
+
+      <SectionPanel title="Teacher insights" caption="Rule-based signals for the next parent-supervised action." tone="cool">
+        {learningInsights.slice(0, 3).map((insight) => (
+          <View key={insight.id} style={styles.insightRow}>
+            <Text style={[styles.insightSeverity, insight.severity === 'urgent' && styles.insightSeverityUrgent]}>
+              {insight.severity}
+            </Text>
+            <View style={styles.insightCopy}>
+              <Text style={styles.curriculumTitle}>{insight.title}</Text>
+              <Text style={styles.curriculumBody}>{insight.detail}</Text>
+              <Text style={styles.sourceNote}>{insight.action}</Text>
+            </View>
+          </View>
+        ))}
       </SectionPanel>
 
       <SectionPanel title="Curriculum plan" caption={`Age ${curriculum.ageBand} with ${progress.profile?.placementLevel ?? 'seed'} placement`} tone="cool">
@@ -409,6 +426,32 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 16,
     fontWeight: '900',
+  },
+  insightRow: {
+    minHeight: 72,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    padding: spacing.md,
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'flex-start',
+  },
+  insightSeverity: {
+    minWidth: 74,
+    color: colors.primary,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  insightSeverityUrgent: {
+    color: colors.danger,
+  },
+  insightCopy: {
+    flex: 1,
+    gap: spacing.xs,
   },
   roadmapRow: {
     minHeight: 68,

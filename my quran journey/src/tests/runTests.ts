@@ -28,6 +28,10 @@ import {
   getAnalyticsConsentSummary,
 } from '@/services/analyticsService';
 import {
+  createLearningInsights,
+  getPriorityInsight,
+} from '@/services/learningInsightService';
+import {
   createDefaultProgress,
   applyPlacementResult,
   completeChildOnboarding,
@@ -535,6 +539,41 @@ const testAnalyticsStripsUnsafeChildPayload = () => {
   assert(!('recordingUri' in (event?.metadata ?? {})), 'Analytics metadata should strip recording references.');
 };
 
+const testLearningInsightsPrioritizeTeacherReview = () => {
+  const practiced = markSurahPracticed(
+    markLetterPracticed(createDefaultProgress(), 'ba', new Date('2026-01-01T08:00:00Z')),
+    112,
+    new Date('2026-01-01T08:00:00Z'),
+  );
+  const progress = {
+    ...practiced,
+    speakingPractice: {
+      'surah:112': {
+        attempts: 2,
+        countedAttempts: 2,
+        lastPracticedDate: '2026-01-01',
+        teacherReviewRecommended: true,
+      },
+    },
+  };
+  const insights = createLearningInsights(progress, new Date('2026-01-02T08:00:00Z'));
+  const priority = getPriorityInsight(progress, new Date('2026-01-02T08:00:00Z'));
+
+  assert(insights.some((insight) => insight.id === 'teacher-recitation-review'), 'Insights should flag teacher review for Quran speaking practice.');
+  assert(insights.some((insight) => insight.id === 'arabic-review-due'), 'Insights should flag due Arabic review.');
+  assert(insights.some((insight) => insight.id === 'quran-revision-due'), 'Insights should flag due Quran revision.');
+  assert(priority?.id === 'teacher-recitation-review', 'Teacher review should be the highest-priority insight.');
+  assert(Boolean(priority?.action.includes('qualified teacher')), 'Teacher review insight should route to a qualified teacher.');
+};
+
+const testLearningInsightsDefaultToSteadyProgress = () => {
+  const insights = createLearningInsights(createDefaultProgress(), new Date('2026-01-02T08:00:00Z'));
+
+  assert(insights.length === 1, 'Default insight state should show one calm status message.');
+  assert(insights[0]?.id === 'steady-progress', 'Default insight should encourage steady practice.');
+  assert(insights[0]?.severity === 'info', 'Default insight should not create urgency.');
+};
+
 const testLearningAudioAssets = () => {
   const audioKeys = [
     ...arabicLetters.map((letter) => letter.audioKey),
@@ -573,6 +612,8 @@ const run = async () => {
   testQuranImportRequirements();
   testAnalyticsRequiresParentOptIn();
   testAnalyticsStripsUnsafeChildPayload();
+  testLearningInsightsPrioritizeTeacherReview();
+  testLearningInsightsDefaultToSteadyProgress();
   testLearningAudioAssets();
   console.log('All Quran Garden tests passed.');
 };
