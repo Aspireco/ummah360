@@ -13,6 +13,7 @@ import { ParentAreaScreen } from '@/screens/ParentAreaScreen';
 import { ParentOnboardingScreen } from '@/screens/ParentOnboardingScreen';
 import { PlacementTestScreen } from '@/screens/PlacementTestScreen';
 import { ProgressScreen } from '@/screens/ProgressScreen';
+import { QuranReadinessScreen } from '@/screens/QuranReadinessScreen';
 import { QuranWordsScreen } from '@/screens/QuranWordsScreen';
 import { SpeakingPracticeScreen } from '@/screens/SpeakingPracticeScreen';
 import { SurahDetailScreen } from '@/screens/SurahDetailScreen';
@@ -63,6 +64,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="HarakatLesson" component={HarakatLessonScreen} options={{ title: 'Harakat Practice' }} />
         <Stack.Screen name="SpeakingPractice" component={SpeakingPracticeScreen} options={{ title: 'Speaking Practice' }} />
         <Stack.Screen name="QuranWords" component={QuranWordsScreen} options={{ title: 'Practice Words' }} />
+        <Stack.Screen name="QuranReadiness" component={QuranReadinessScreen} options={{ title: 'Quran Readiness' }} />
         <Stack.Screen name="Surahs" component={SurahListScreen} options={{ title: 'Short Surahs' }} />
         <Stack.Screen name="SurahDetail" component={SurahDetailScreen} options={{ title: 'Surah Practice' }} />
         <Stack.Screen name="Games" component={GamesScreen} options={{ title: 'Games' }} />

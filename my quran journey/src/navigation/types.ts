@@ -9,6 +9,7 @@ export type RootStackParamList = {
   HarakatLesson: undefined;
   SpeakingPractice: { targetType: 'letter' | 'word' | 'surah'; targetId: string };
   QuranWords: undefined;
+  QuranReadiness: undefined;
   Surahs: undefined;
   SurahDetail: { surahNumber: number };
   Games: undefined;
