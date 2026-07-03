@@ -66,6 +66,17 @@ export const createLearningInsights = (
     });
   }
 
+  if (progress.quranReadiness.sessions > 0 && progress.quranReadiness.teacherReviewRequired) {
+    insights.push({
+      id: 'quran-readiness-teacher-review',
+      area: 'quran',
+      severity: 'attention',
+      title: 'Quran readiness needs review',
+      detail: `${progress.quranReadiness.sessions} readiness session${progress.quranReadiness.sessions === 1 ? '' : 's'} logged. This is practice, not recitation certification.`,
+      action: 'Ask a qualified teacher to confirm pronunciation before counting Quran recitation mastery.',
+    });
+  }
+
   if (insights.length === 0) {
     insights.push({
       id: 'steady-progress',

@@ -801,6 +801,20 @@ const testLearningInsightsPrioritizeTeacherReview = () => {
   assert(Boolean(priority?.action.includes('qualified teacher')), 'Teacher review insight should route to a qualified teacher.');
 };
 
+const testLearningInsightsFlagQuranReadinessTeacherReview = () => {
+  const progress = recordQuranReadinessPractice(createDefaultProgress(), {
+    listened: true,
+    repeated: true,
+    parentChecked: true,
+  }, new Date('2026-01-02T08:00:00Z'));
+  const insights = createLearningInsights(progress, new Date('2026-01-02T08:00:00Z'));
+  const insight = insights.find((item) => item.id === 'quran-readiness-teacher-review');
+
+  assert(Boolean(insight), 'Insights should flag teacher review after Quran readiness practice.');
+  assert(insight?.severity === 'attention', 'Quran readiness teacher review should be calm attention, not urgent failure.');
+  assert(Boolean(insight?.action.includes('qualified teacher')), 'Quran readiness insight should route to a qualified teacher.');
+};
+
 const testLearningInsightsDefaultToSteadyProgress = () => {
   const insights = createLearningInsights(createDefaultProgress(), new Date('2026-01-02T08:00:00Z'));
 
@@ -854,6 +868,7 @@ const run = async () => {
   testAnalyticsRequiresParentOptIn();
   testAnalyticsStripsUnsafeChildPayload();
   testLearningInsightsPrioritizeTeacherReview();
+  testLearningInsightsFlagQuranReadinessTeacherReview();
   testLearningInsightsDefaultToSteadyProgress();
   testLearningAudioAssets();
   console.log('All Quran Garden tests passed.');
