@@ -86,7 +86,10 @@ import {
 } from '@/services/revisionService';
 import {
   createReminderPolicy,
+  getReminderDayOptions,
+  getReminderTimeOptions,
   shouldShowPracticeReminder,
+  toggleReminderDay,
 } from '@/services/reminderService';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import {
@@ -613,12 +616,21 @@ const testReminderService = () => {
   const practicedToday = markLetterPracticed(enabledProgress, 'ba', new Date('2026-01-05T08:00:00Z'));
   const defaultPolicy = createReminderPolicy(defaultProgress);
   const enabledPolicy = createReminderPolicy(enabledProgress);
+  const dayOptions = getReminderDayOptions(enabledProgress);
+  const timeOptions = getReminderTimeOptions(enabledProgress);
 
   assert(!defaultPolicy.enabled, 'Practice reminders should be off by default.');
   assert(defaultPolicy.description.includes('off'), 'Default reminder policy should explain that reminders are off.');
   assert(enabledPolicy.enabled, 'Parent-enabled reminder policy should be enabled.');
   assert(enabledPolicy.localTime === '18:30', 'Reminder policy should preserve parent-selected local time.');
   assert(enabledPolicy.description.includes('No streak loss'), 'Reminder policy should avoid pressure language.');
+  assert(dayOptions.map((option) => option.day).join(',') === 'mon,tue,wed,thu,fri,sat,sun', 'Reminder day options should stay in week order.');
+  assert(dayOptions.filter((option) => option.selected).map((option) => option.day).join(',') === 'mon,wed', 'Reminder day options should mark parent-selected days.');
+  assert(dayOptions[0]?.label === 'Mon', 'Reminder day options should provide short labels for compact parent controls.');
+  assert(timeOptions.some((option) => option.localTime === '18:30' && option.selected), 'Reminder time options should include the parent-selected time.');
+  assert(toggleReminderDay(['mon', 'wed'], 'wed').join(',') === 'mon', 'Reminder day toggling should remove selected days.');
+  assert(toggleReminderDay(['mon'], 'mon').join(',') === 'mon', 'Reminder day toggling should keep at least one selected day.');
+  assert(toggleReminderDay(['mon'], 'fri').join(',') === 'mon,fri', 'Reminder day toggling should add new days in week order.');
   assert(!shouldShowPracticeReminder(enabledProgress, new Date('2026-01-05T18:00:00Z')), 'Reminder should not show before the parent-selected time.');
   assert(shouldShowPracticeReminder(enabledProgress, new Date('2026-01-05T18:45:00Z')), 'Reminder should show after the parent-selected time on selected days.');
   assert(!shouldShowPracticeReminder(enabledProgress, new Date('2026-01-06T18:45:00Z')), 'Reminder should not show on unselected days.');
