@@ -397,18 +397,23 @@ export const updateSettings = (
 
 export const updateChildProfile = (
   progress: ChildProgress,
-  profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>,
-): ChildProgress => ({
-  ...progress,
-  profile: {
-    displayName: profile.displayName.trim() || 'Learner',
-    ageBand: profile.ageBand,
-    dailyGoalMinutes: normalizeDailyGoalMinutes(profile.dailyGoalMinutes),
-    guideId: progress.profile?.guideId ?? 'noor-lantern',
-    placementLevel: progress.profile?.placementLevel ?? 'seed',
-    createdAt: progress.profile?.createdAt ?? new Date().toISOString(),
-  },
-});
+  profile: Partial<Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>>,
+): ChildProgress => {
+  const currentProfile = progress.profile;
+  const displayName = profile.displayName ?? currentProfile?.displayName ?? 'Learner';
+
+  return {
+    ...progress,
+    profile: {
+      displayName: displayName.trim() || 'Learner',
+      ageBand: profile.ageBand ?? currentProfile?.ageBand ?? '7-9',
+      dailyGoalMinutes: normalizeDailyGoalMinutes(profile.dailyGoalMinutes ?? currentProfile?.dailyGoalMinutes ?? 7),
+      guideId: currentProfile?.guideId ?? 'noor-lantern',
+      placementLevel: currentProfile?.placementLevel ?? 'seed',
+      createdAt: currentProfile?.createdAt ?? new Date().toISOString(),
+    },
+  };
+};
 
 export const completeParentOnboarding = (progress: ChildProgress): ChildProgress => ({
   ...progress,

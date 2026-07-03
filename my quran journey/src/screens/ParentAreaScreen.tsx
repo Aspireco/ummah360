@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { ReadableText as Text } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
@@ -24,13 +24,17 @@ import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
-import type { ReminderDay, UiLanguage } from '@/types/progress';
+import type { AgeBand, ReminderDay, UiLanguage } from '@/types/progress';
+
+const ageBands: AgeBand[] = ['4-6', '7-9', '10-12'];
 
 export const ParentAreaScreen = () => {
   const { progress, reset, setProfile, setSettings } = useProgress();
   const [answer, setAnswer] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [message, setMessage] = useState('');
+  const [profileName, setProfileName] = useState(progress.profile?.displayName ?? 'Learner');
+  const [profileAgeBand, setProfileAgeBand] = useState<AgeBand>(progress.profile?.ageBand ?? '7-9');
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
   const summary = summarizeProgress(progress);
   const curriculum = getCurriculumPlan(progress);
@@ -50,6 +54,11 @@ export const ParentAreaScreen = () => {
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
   );
+
+  useEffect(() => {
+    setProfileName(progress.profile?.displayName ?? 'Learner');
+    setProfileAgeBand(progress.profile?.ageBand ?? '7-9');
+  }, [progress.profile?.ageBand, progress.profile?.displayName]);
 
   if (!unlocked) {
     return (
@@ -95,12 +104,21 @@ export const ParentAreaScreen = () => {
   };
 
   const setDailyGoalMinutes = (dailyGoalMinutes: number) => {
-    void setProfile({
-      displayName: progress.profile?.displayName ?? 'Learner',
-      ageBand: progress.profile?.ageBand ?? '7-9',
-      dailyGoalMinutes,
-    });
+    void setProfile({ dailyGoalMinutes });
   };
+
+  const saveChildProfile = () => {
+    if (profileName.trim().length < 2) {
+      return;
+    }
+
+    void setProfile({
+      displayName: profileName,
+      ageBand: profileAgeBand,
+    });
+    setMessage('Child profile updated.');
+  };
+  const canSaveProfile = profileName.trim().length >= 2;
 
   return (
     <Screen>
@@ -230,6 +248,44 @@ export const ParentAreaScreen = () => {
       </SectionPanel>
 
       <SectionPanel title="Family settings" caption="Tune language, accessibility, reminders, and calm practice pacing." tone="plain">
+        <View style={styles.settingGroup}>
+          <Text style={styles.settingGroupLabel}>Child profile</Text>
+          <TextInput
+            accessibilityLabel="Child name"
+            value={profileName}
+            onChangeText={setProfileName}
+            placeholder="Learner"
+            placeholderTextColor={colors.placeholder}
+            style={styles.input}
+          />
+          <Text style={styles.sourceNote}>Used for greetings and parent reports. Keep it short and familiar.</Text>
+          <View style={styles.segmentedRow}>
+            {ageBands.map((band) => (
+              <Pressable
+                accessibilityLabel={`Age range ${band}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: profileAgeBand === band }}
+                key={band}
+                style={[styles.segment, profileAgeBand === band && styles.segmentActive]}
+                onPress={() => setProfileAgeBand(band)}
+              >
+                <Text style={[styles.segmentText, profileAgeBand === band && styles.segmentTextActive]}>{band}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSaveProfile }}
+            disabled={!canSaveProfile}
+            style={[styles.secondaryAction, !canSaveProfile && styles.disabledAction]}
+            onPress={saveChildProfile}
+          >
+            <Text style={[styles.secondaryActionText, !canSaveProfile && styles.disabledActionText]}>
+              Save child profile
+            </Text>
+          </Pressable>
+        </View>
+
         <View style={styles.segmentedRow}>
           {(['en', 'ar', 'bilingual'] as UiLanguage[]).map((language) => (
             <Pressable
@@ -596,6 +652,27 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 15,
     fontWeight: '900',
+  },
+  secondaryAction: {
+    minHeight: 48,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  secondaryActionText: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  disabledAction: {
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceSoft,
+  },
+  disabledActionText: {
+    color: colors.placeholder,
   },
   feedback: {
     color: colors.success,

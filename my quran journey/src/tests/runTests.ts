@@ -146,11 +146,17 @@ const testProgressService = async () => {
     ageBand: '7-9',
     dailyGoalMinutes: 8,
   });
+  const renamedProfile = updateChildProfile(profiled, { displayName: ' Maryam ' });
   const onboarded = completeChildOnboarding(completeParentOnboarding(profiled), 'noor-lantern');
   const updated = recordGameCompleted(markLetterLearned(onboarded, 'alif'), 'letter-pop');
   const defaultGoalOptions = getDailyGoalOptions(initial);
   const profiledGoalOptions = getDailyGoalOptions(profiled);
 
+  assert(renamedProfile.profile?.displayName === 'Maryam', 'Partial child profile updates should trim the new child name.');
+  assert(renamedProfile.profile?.ageBand === '7-9', 'Partial child profile updates should preserve the existing age band.');
+  assert(renamedProfile.profile?.dailyGoalMinutes === 8, 'Partial child profile updates should preserve the existing daily goal.');
+  assert(renamedProfile.profile?.guideId === 'noor-lantern', 'Partial child profile updates should preserve the existing guide.');
+  assert(renamedProfile.profile?.placementLevel === 'seed', 'Partial child profile updates should preserve placement level.');
   await saveProgress(updated, storage);
   const loaded = await loadProgress(storage);
 

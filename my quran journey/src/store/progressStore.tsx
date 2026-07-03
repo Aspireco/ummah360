@@ -51,7 +51,7 @@ interface ProgressContextValue {
     targetId: string;
     feedback: SpeakingFeedback;
   }) => Promise<void>;
-  setProfile: (profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>) => Promise<void>;
+  setProfile: (profile: Partial<Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>>) => Promise<void>;
   completeParentOnboarding: () => Promise<void>;
   completeChildOnboarding: (guideId: GuideId) => Promise<void>;
   completePlacement: (result: PlacementResult) => Promise<void>;
