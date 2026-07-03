@@ -5,6 +5,7 @@ import { colors } from '@/theme/theme';
 import { ChildOnboardingScreen } from '@/screens/ChildOnboardingScreen';
 import { DailySessionScreen } from '@/screens/DailySessionScreen';
 import { GamesScreen } from '@/screens/GamesScreen';
+import { HarakatLessonScreen } from '@/screens/HarakatLessonScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { LetterLessonScreen } from '@/screens/LetterLessonScreen';
 import { LetterMapScreen } from '@/screens/LetterMapScreen';
@@ -59,6 +60,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="DailySession" component={DailySessionScreen} options={{ title: "Today's Path" }} />
         <Stack.Screen name="LetterMap" component={LetterMapScreen} options={{ title: 'Garden of Letters' }} />
         <Stack.Screen name="LetterLesson" component={LetterLessonScreen} options={{ title: 'Letter Lesson' }} />
+        <Stack.Screen name="HarakatLesson" component={HarakatLessonScreen} options={{ title: 'Harakat Practice' }} />
         <Stack.Screen name="SpeakingPractice" component={SpeakingPracticeScreen} options={{ title: 'Speaking Practice' }} />
         <Stack.Screen name="QuranWords" component={QuranWordsScreen} options={{ title: 'Practice Words' }} />
         <Stack.Screen name="Surahs" component={SurahListScreen} options={{ title: 'Short Surahs' }} />

@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AudioButton } from '@/components/AudioButton';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters, harakat } from '@/data/arabicLetters';
 import { practiceWords } from '@/data/practiceWords';
 import { translate } from '@/i18n';
+import type { RootStackParamList } from '@/navigation/types';
 import { playFeedbackAudio } from '@/services/audioService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import { checkHarakahAnswer, checkLetterAnswer } from '@/utils/gameLogic';
 import { shuffle } from '@/utils/randomize';
 
-export const QuranWordsScreen = () => {
+type Props = NativeStackScreenProps<RootStackParamList, 'QuranWords'>;
+
+export const QuranWordsScreen = ({ navigation }: Props) => {
   const { progress, practiceLetter } = useProgress();
   const [feedback, setFeedback] = useState('');
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
@@ -52,6 +56,14 @@ export const QuranWordsScreen = () => {
       </SectionPanel>
 
       <SectionPanel title={t('harakatIntro')} caption="Short vowels children meet before Quran reading." tone="plain">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open harakat lesson"
+          style={({ pressed }) => [styles.harakatAction, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('HarakatLesson')}
+        >
+          <Text style={styles.harakatActionText}>Open harakat lesson</Text>
+        </Pressable>
         <View style={styles.harakatGrid}>
           {harakat.slice(0, 5).map((item) => (
             <View key={item.id} style={styles.harakahCard}>
@@ -124,6 +136,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  harakatAction: {
+    minHeight: 48,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  harakatActionText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '900',
   },
   harakahCard: {
     minWidth: 96,
@@ -218,5 +243,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#EAF6EE',
     borderRadius: radii.pill,
     paddingVertical: spacing.sm,
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

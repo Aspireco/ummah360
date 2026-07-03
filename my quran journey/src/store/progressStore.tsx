@@ -9,6 +9,7 @@ import {
   markLetterLearned,
   markLetterPracticed,
   markSurahPracticed,
+  recordHarakahPractice,
   recordDailySessionCompleted,
   recordMemorizationPractice,
   recordSpeakingPractice,
@@ -28,6 +29,7 @@ interface ProgressContextValue {
   loading: boolean;
   completeLetter: (letterId: string) => Promise<void>;
   practiceLetter: (letterId: string) => Promise<void>;
+  practiceHarakah: (harakahId: string) => Promise<void>;
   completeGame: (gameId: GameId) => Promise<void>;
   practiceSurah: (surahNumber: number) => Promise<void>;
   recordMemorization: (practice: {
@@ -87,6 +89,7 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       loading,
       completeLetter: async (letterId) => persist(markLetterLearned(progress, letterId)),
       practiceLetter: async (letterId) => persist(markLetterPracticed(progress, letterId)),
+      practiceHarakah: async (harakahId) => persist(recordHarakahPractice(progress, harakahId)),
       completeGame: async (gameId) => persist(recordGameCompleted(progress, gameId)),
       practiceSurah: async (surahNumber) => persist(markSurahPracticed(progress, surahNumber)),
       recordMemorization: async (practice) => persist(recordMemorizationPractice(progress, practice)),

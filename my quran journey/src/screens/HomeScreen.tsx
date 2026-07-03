@@ -159,6 +159,13 @@ export const HomeScreen = ({ navigation }: Props) => {
           onPress={() => navigation.navigate('QuranWords')}
         />
         <ModuleTile
+          title="Harakat"
+          subtitle="Short vowels and reading marks"
+          symbol="َ"
+          accent={colors.surfaceCool}
+          onPress={() => navigation.navigate('HarakatLesson')}
+        />
+        <ModuleTile
           title={t('shortSurahs')}
           subtitle={t('surahPlaceholder')}
           symbol={arabicLetters[11].arabic}
