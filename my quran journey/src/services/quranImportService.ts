@@ -64,6 +64,7 @@ export interface QuranImportReportInput {
 const qualifiedReviewerRoles: QuranReviewerRole[] = ['quran_teacher', 'scholar'];
 
 const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
+const matchesText = (actual: string | undefined, expected: string): boolean => actual?.trim() === expected.trim();
 
 const isQualifiedReviewer = (reviewer: QuranContentReviewer): boolean =>
   qualifiedReviewerRoles.includes(reviewer.role) &&
@@ -145,9 +146,25 @@ export const validateQuranContentBundle = (
 
   bundle.surahs.forEach((surah) => {
     const checklist = createQuranReleaseChecklist(surah);
+    const sourceName = bundle.source.sourceName;
+    const sourceReference = bundle.source.sourceReference;
+
+    if (
+      !matchesText(surah.verification.sourceName, sourceName) ||
+      !matchesText(surah.verification.sourceReference, sourceReference)
+    ) {
+      blockers.push(`Surah ${surah.surahNumber}: surah source metadata must match the bundle source.`);
+    }
 
     surah.ayahs.forEach((ayah) => {
       const expectedAudioKey = `surahs/${surah.surahNumber}/${ayah.ayahNumber.toString().padStart(3, '0')}`;
+
+      if (
+        !matchesText(ayah.verifiedSource.sourceName, sourceName) ||
+        !matchesText(ayah.verifiedSource.sourceReference, sourceReference)
+      ) {
+        blockers.push(`Surah ${surah.surahNumber} ayah ${ayah.ayahNumber}: ayah source metadata must match the bundle source.`);
+      }
 
       if (hasText(ayah.audioKey) && ayah.audioKey !== expectedAudioKey) {
         blockers.push(`Surah ${surah.surahNumber} ayah ${ayah.ayahNumber}: audio key must be ${expectedAudioKey}.`);

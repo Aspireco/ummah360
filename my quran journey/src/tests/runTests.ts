@@ -881,6 +881,24 @@ const testQuranImportRejectsMismatchedAudioKey = () => {
   );
 };
 
+const testQuranImportRejectsMismatchedSourceMetadata = () => {
+  const bundle = createReviewedMockBundle();
+  bundle.surahs[0].verification.sourceName = 'Different source';
+  bundle.surahs[0].ayahs[0].verifiedSource.sourceReference = 'Different source reference';
+
+  const result = validateQuranContentBundle(bundle);
+
+  assert(!result.readyForRelease, 'Quran import should reject source metadata that does not match the bundle source.');
+  assert(
+    result.blockers.some((blocker) => blocker.includes('surah source metadata must match the bundle source')),
+    'Quran import should explain mismatched surah source metadata.',
+  );
+  assert(
+    result.blockers.some((blocker) => blocker.includes('ayah source metadata must match the bundle source')),
+    'Quran import should explain mismatched ayah source metadata.',
+  );
+};
+
 const testQuranImportRequirements = () => {
   const requirements = getQuranImportRequirements();
 
@@ -1091,6 +1109,7 @@ const run = async () => {
   testQuranImportRejectsIncompleteBundle();
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRejectsMismatchedAudioKey();
+  testQuranImportRejectsMismatchedSourceMetadata();
   testQuranImportRequirements();
   testQuranImportReportFormatting();
   testAnalyticsRequiresParentOptIn();
