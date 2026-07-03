@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  completeChildOnboarding as completeChildOnboardingProgress,
+  completeParentOnboarding as completeParentOnboardingProgress,
   createDefaultProgress,
   loadProgress,
   markLetterLearned,
@@ -10,9 +12,10 @@ import {
   resetProgress,
   saveProgress,
   updateSettings,
+  updateChildProfile,
 } from '@/services/progressService';
 import type { GameId } from '@/types/game';
-import type { ChildProgress, ProgressSettings } from '@/types/progress';
+import type { ChildProfile, ChildProgress, GuideId, ProgressSettings } from '@/types/progress';
 
 interface ProgressContextValue {
   progress: ChildProgress;
@@ -21,6 +24,9 @@ interface ProgressContextValue {
   practiceLetter: (letterId: string) => Promise<void>;
   completeGame: (gameId: GameId) => Promise<void>;
   practiceSurah: (surahNumber: number) => Promise<void>;
+  setProfile: (profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>) => Promise<void>;
+  completeParentOnboarding: () => Promise<void>;
+  completeChildOnboarding: (guideId: GuideId) => Promise<void>;
   setSettings: (settings: Partial<ProgressSettings>) => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -64,6 +70,9 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       practiceLetter: async (letterId) => persist(markLetterPracticed(progress, letterId)),
       completeGame: async (gameId) => persist(recordGameCompleted(progress, gameId)),
       practiceSurah: async (surahNumber) => persist(markSurahPracticed(progress, surahNumber)),
+      setProfile: async (profile) => persist(updateChildProfile(progress, profile)),
+      completeParentOnboarding: async () => persist(completeParentOnboardingProgress(progress)),
+      completeChildOnboarding: async (guideId) => persist(completeChildOnboardingProgress(progress, guideId)),
       setSettings: async (settings) => persist(updateSettings(progress, settings)),
       reset: async () => {
         const fresh = await resetProgress();

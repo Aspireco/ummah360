@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import { VerificationBadge } from '@/components/VerificationBadge';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import { translate } from '@/i18n';
+import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
@@ -17,13 +18,18 @@ export const ParentAreaScreen = () => {
   const [message, setMessage] = useState('');
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
   const summary = summarizeProgress(progress);
+  const challenge = useMemo(
+    () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
+    [progress.lastPracticeDate, progress.starsEarned],
+  );
 
   if (!unlocked) {
     return (
       <Screen>
-        <SectionPanel title={t('parentArea')} caption={t('parentGateQuestion')} tone="plain">
+        <SectionPanel title={t('parentArea')} caption="Parent check" tone="plain">
+          <Text style={styles.bodyText}>Solve to open settings: {challenge.question}</Text>
           <TextInput
-            accessibilityLabel={t('parentGateQuestion')}
+            accessibilityLabel="Parent gate answer"
             value={answer}
             onChangeText={setAnswer}
             keyboardType="number-pad"
@@ -32,7 +38,7 @@ export const ParentAreaScreen = () => {
           <Pressable
             style={styles.primaryAction}
             onPress={() => {
-              if (answer.trim() === '12') {
+              if (validateParentGateAnswer(answer, challenge)) {
                 setUnlocked(true);
                 setMessage('');
               } else {

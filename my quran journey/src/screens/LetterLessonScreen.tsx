@@ -182,7 +182,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
         </View>
       </SectionPanel>
 
-      <SectionPanel title={t('traceLetter')} caption="Advanced stroke checking can be added later." tone="warm">
+      <SectionPanel title={t('traceLetter')} caption="Follow the shape until the guide says your tracing is complete." tone="warm">
         <TraceCanvas
           guideLetter={letter.arabic}
           prompt={t('tracePrompt')}

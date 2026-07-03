@@ -6,6 +6,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
+import { createDailyPlan, type DailyPlanItem } from '@/services/learningPlanService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, shadows, spacing, typography } from '@/theme/theme';
 
@@ -18,6 +19,26 @@ export const HomeScreen = ({ navigation }: Props) => {
     arabicLetters.find((letter) => !progress.lettersLearned.includes(letter.id)) ?? arabicLetters[0];
   const learnedCount = progress.lettersLearned.length;
   const progressPercent = Math.round((learnedCount / arabicLetters.length) * 100);
+  const dailyPlan = createDailyPlan(progress);
+
+  const openPlanItem = (item: DailyPlanItem) => {
+    if (item.kind === 'arabic' && item.targetId) {
+      navigation.navigate('LetterLesson', { letterId: item.targetId });
+      return;
+    }
+
+    if (item.kind === 'quran-readiness') {
+      navigation.navigate('Surahs');
+      return;
+    }
+
+    if (item.targetId) {
+      navigation.navigate('LetterLesson', { letterId: item.targetId });
+      return;
+    }
+
+    navigation.navigate('Progress');
+  };
 
   return (
     <Screen contentStyle={styles.screenContent}>
@@ -32,8 +53,12 @@ export const HomeScreen = ({ navigation }: Props) => {
           </View>
         </View>
 
-        <Text style={styles.appName}>{t('appName')}</Text>
-        <Text style={styles.tagline}>{t('tagline')}</Text>
+        <Text style={styles.appName}>
+          {progress.profile?.displayName ? `Salaam, ${progress.profile.displayName}` : t('appName')}
+        </Text>
+        <Text style={styles.tagline}>
+          {dailyPlan.goalMinutes} calm minutes today: Arabic sounds, Quran readiness, and gentle review.
+        </Text>
 
         <View style={styles.gardenPath}>
           {arabicLetters.slice(0, 6).map((letter, index) => (
@@ -51,6 +76,33 @@ export const HomeScreen = ({ navigation }: Props) => {
           ))}
         </View>
       </View>
+
+      <SectionPanel
+        title="Today's path"
+        caption="Short, adaptive practice for steady memory."
+        tone="cool"
+        trailing={<Text style={styles.percent}>{dailyPlan.goalMinutes}m</Text>}
+      >
+        <View style={styles.planList}>
+          {dailyPlan.items.map((item, index) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              style={({ pressed }) => [styles.planItem, pressed && styles.pressed]}
+              onPress={() => openPlanItem(item)}
+            >
+              <View style={styles.planStep}>
+                <Text style={styles.planStepText}>{index + 1}</Text>
+              </View>
+              <View style={styles.planCopy}>
+                <Text style={styles.planTitle}>{item.title}</Text>
+                <Text style={styles.planSubtitle}>{item.subtitle}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </SectionPanel>
 
       <SectionPanel
         title="Today in the garden"
@@ -121,12 +173,18 @@ export const HomeScreen = ({ navigation }: Props) => {
         />
         <ModuleTile
           title={t('parentArea')}
-          subtitle="Settings, reset, and content status"
+          subtitle="Settings, reset, and Quran review status"
           symbol="i"
           accent="#F0C6CC"
           onPress={() => navigation.navigate('ParentArea')}
         />
       </View>
+
+      <SectionPanel title="Quran trust status" caption="Sacred content stays gated until review is complete." tone="warm">
+        <Text style={styles.trustText}>
+          Quran ayah text and recitation are not displayed from unverified sources. Parent and reviewer metadata must be attached before release content appears.
+        </Text>
+      </SectionPanel>
     </Screen>
   );
 };
@@ -233,6 +291,47 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '900',
   },
+  planList: {
+    gap: spacing.sm,
+  },
+  planItem: {
+    minHeight: 72,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  planStep: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planStepText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  planCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  planTitle: {
+    color: colors.text,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '900',
+  },
+  planSubtitle: {
+    ...typography.caption,
+    color: colors.muted,
+  },
   todayRow: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -303,5 +402,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
+  },
+  trustText: {
+    ...typography.body,
+    color: colors.text,
+    fontWeight: '800',
   },
 });

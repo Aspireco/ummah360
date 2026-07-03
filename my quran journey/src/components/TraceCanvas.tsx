@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing } from '@/theme/theme';
+import { evaluateTrace } from '@/utils/traceValidation';
 
 interface Point {
   x: number;
@@ -15,7 +16,30 @@ interface TraceCanvasProps {
 
 export const TraceCanvas = ({ guideLetter, prompt, onTraceComplete }: TraceCanvasProps) => {
   const [points, setPoints] = useState<Point[]>([]);
+  const [bounds, setBounds] = useState({ width: 180, height: 180 });
+  const [traceFeedback, setTraceFeedback] = useState('Trace the full letter shape.');
   const didComplete = useRef(false);
+
+  const recordPoint = (point: Point) => {
+    setPoints((current) => {
+      const next = [...current, point];
+      const evaluation = evaluateTrace(next, bounds);
+
+      if (evaluation.complete) {
+        setTraceFeedback('Beautiful tracing.');
+        if (!didComplete.current) {
+          didComplete.current = true;
+          onTraceComplete();
+        }
+      } else if (evaluation.feedbackKey === 'traceTryLonger') {
+        setTraceFeedback('Keep following the letter shape.');
+      } else {
+        setTraceFeedback('Start tracing the letter.');
+      }
+
+      return next;
+    });
+  };
 
   const responder = useMemo(
     () =>
@@ -24,27 +48,29 @@ export const TraceCanvas = ({ guideLetter, prompt, onTraceComplete }: TraceCanva
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (event) => {
           const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
-          setPoints((current) => [...current, point]);
-          if (!didComplete.current) {
-            didComplete.current = true;
-            onTraceComplete();
-          }
+          recordPoint(point);
         },
         onPanResponderMove: (event) => {
           const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
-          setPoints((current) => {
-            const next = [...current, point];
-            return next;
-          });
+          recordPoint(point);
         },
       }),
-    [onTraceComplete],
+    [bounds, onTraceComplete],
   );
 
   return (
     <View>
       <Text style={styles.prompt}>{prompt}</Text>
-      <View style={styles.canvas} {...responder.panHandlers}>
+      <View
+        style={styles.canvas}
+        onLayout={(event) => {
+          setBounds({
+            width: event.nativeEvent.layout.width,
+            height: event.nativeEvent.layout.height,
+          });
+        }}
+        {...responder.panHandlers}
+      >
         <View style={styles.paperLine} />
         <View style={[styles.paperLine, styles.paperLineLower]} />
         <Text style={styles.guide}>{guideLetter}</Text>
@@ -55,6 +81,7 @@ export const TraceCanvas = ({ guideLetter, prompt, onTraceComplete }: TraceCanva
           />
         ))}
       </View>
+      <Text style={styles.feedback}>{traceFeedback}</Text>
     </View>
   );
 };
@@ -102,5 +129,13 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: 5,
     backgroundColor: colors.primary,
+  },
+  feedback: {
+    color: colors.primary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
+    marginTop: spacing.sm,
+    textAlign: 'center',
   },
 });
