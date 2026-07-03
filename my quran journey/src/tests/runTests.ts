@@ -10,7 +10,7 @@ import {
   isVerified,
 } from '@/services/contentVerificationService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
-import { getEarnedMilestoneBadges } from '@/services/rewardService';
+import { getEarnedMilestoneBadges, getMilestoneBadgeStatuses } from '@/services/rewardService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import {
@@ -543,6 +543,7 @@ const testCurriculumService = () => {
 };
 
 const testRewardService = () => {
+  const emptyStatuses = getMilestoneBadgeStatuses(createDefaultProgress());
   const progress = {
     ...createDefaultProgress(),
     lettersLearned: ['alif', 'ba', 'ta', 'tha', 'jeem'],
@@ -557,11 +558,19 @@ const testRewardService = () => {
     },
   };
   const badges = getEarnedMilestoneBadges(progress);
+  const statuses = getMilestoneBadgeStatuses(progress);
   const badgeIds = badges.map((badge) => badge.id);
 
+  assert(emptyStatuses.length === 3, 'Milestone statuses should include earned and upcoming badges.');
+  assert(emptyStatuses[0]?.earned === false, 'Milestone statuses should mark unearned badges.');
+  assert(emptyStatuses[0]?.progressLabel === '0/5 letters', 'Milestone statuses should show concrete letter progress.');
+  assert(emptyStatuses[1]?.progressLabel === '0/3 gentle days', 'Milestone statuses should show calm streak progress.');
+  assert(emptyStatuses[2]?.progressLabel === 'Not started', 'Milestone statuses should show Quran readiness progress without pressure.');
   assert(badgeIds.includes('first-five-letters'), 'Five learned letters should earn the first-five badge.');
   assert(badgeIds.includes('steady-practice'), 'Three gentle practice days should earn the steady-practice badge.');
   assert(badgeIds.includes('quran-readiness-care'), 'Surah practice should earn a respectful Quran readiness badge.');
+  assert(statuses.every((status) => status.earned), 'Milestone statuses should mark earned badges when criteria are met.');
+  assert(statuses.find((status) => status.id === 'quran-readiness-care')?.progressLabel === 'Readiness practiced', 'Quran readiness badge progress should stay respectful.');
   assert(
     badges.every((badge) => String(badge.tone) !== 'competitive'),
     'Milestone badges should avoid competitive reward framing.',

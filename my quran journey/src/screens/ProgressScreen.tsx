@@ -6,7 +6,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import { summarizeProgress } from '@/services/progressService';
-import { getEarnedMilestoneBadges } from '@/services/rewardService';
+import { getMilestoneBadgeStatuses } from '@/services/rewardService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 
@@ -14,7 +14,8 @@ export const ProgressScreen = () => {
   const { progress } = useProgress();
   const summary = summarizeProgress(progress);
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
-  const earnedBadges = getEarnedMilestoneBadges(progress);
+  const badgeStatuses = getMilestoneBadgeStatuses(progress);
+  const earnedBadgeCount = badgeStatuses.filter((badge) => badge.earned).length;
 
   const rows = [
     [t('lettersLearned'), `${summary.learnedLetterCount} / ${arabicLetters.length}`],
@@ -57,19 +58,26 @@ export const ProgressScreen = () => {
         ))}
       </SectionPanel>
 
-      <SectionPanel title="Lantern badges" caption="Milestone badges stay calm and non-competitive." tone="warm">
-        {earnedBadges.length > 0 ? (
-          <View style={styles.badgeGrid}>
-            {earnedBadges.map((badge) => (
-              <View key={badge.id} style={styles.badgeCard}>
+      <SectionPanel
+        title="Lantern badges"
+        caption={`${earnedBadgeCount}/${badgeStatuses.length} earned. Milestones stay calm and non-competitive.`}
+        tone="warm"
+      >
+        <View style={styles.badgeGrid}>
+          {badgeStatuses.map((badge) => (
+            <View key={badge.id} style={[styles.badgeCard, !badge.earned && styles.badgeCardLocked]}>
+              <View style={styles.badgeHeader}>
                 <Text style={styles.badgeTitle}>{badge.title}</Text>
-                <Text style={styles.badgeDescription}>{badge.description}</Text>
+                <Text style={[styles.badgeState, badge.earned && styles.badgeStateEarned]}>
+                  {badge.earned ? 'Earned' : 'In progress'}
+                </Text>
               </View>
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.bodyText}>{t('emptyState')}</Text>
-        )}
+              <Text style={styles.badgeDescription}>{badge.description}</Text>
+              <Text style={styles.badgeProgress}>{badge.progressLabel}</Text>
+              <Text style={styles.badgeGuidance}>{badge.guidance}</Text>
+            </View>
+          ))}
+        </View>
       </SectionPanel>
     </Screen>
   );
@@ -121,15 +129,46 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.xs,
   },
+  badgeCardLocked: {
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSoft,
+  },
+  badgeHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   badgeTitle: {
+    flex: 1,
     color: colors.primaryDark,
     fontSize: 16,
     lineHeight: 21,
     fontWeight: '900',
   },
+  badgeState: {
+    color: colors.placeholder,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  badgeStateEarned: {
+    color: colors.success,
+  },
   badgeDescription: {
     ...typography.caption,
     color: colors.muted,
+  },
+  badgeProgress: {
+    color: colors.primary,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  badgeGuidance: {
+    ...typography.caption,
+    color: colors.placeholder,
   },
   row: {
     minHeight: 50,

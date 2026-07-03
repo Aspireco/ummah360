@@ -7,6 +7,12 @@ export interface MilestoneBadge {
   tone: 'practice' | 'care' | 'mastery';
 }
 
+export interface MilestoneBadgeStatus extends MilestoneBadge {
+  earned: boolean;
+  progressLabel: string;
+  guidance: string;
+}
+
 const badgeCatalog: MilestoneBadge[] = [
   {
     id: 'first-five-letters',
@@ -28,19 +34,54 @@ const badgeCatalog: MilestoneBadge[] = [
   },
 ];
 
+const toBadgeStatus = (badge: MilestoneBadge, progress: ChildProgress): MilestoneBadgeStatus => {
+  if (badge.id === 'first-five-letters') {
+    const learnedCount = Math.min(progress.lettersLearned.length, 5);
+    return {
+      ...badge,
+      earned: progress.lettersLearned.length >= 5,
+      progressLabel: `${learnedCount}/5 letters`,
+      guidance: progress.lettersLearned.length >= 5
+        ? 'Earned through steady Arabic practice.'
+        : 'Learn five Arabic letters to light this badge.',
+    };
+  }
+
+  if (badge.id === 'steady-practice') {
+    const streakCount = Math.min(progress.gentleStreakDays, 3);
+    return {
+      ...badge,
+      earned: progress.gentleStreakDays >= 3,
+      progressLabel: `${streakCount}/3 gentle days`,
+      guidance: progress.gentleStreakDays >= 3
+        ? 'Earned by returning without pressure.'
+        : 'Come back for short sessions on three days.',
+    };
+  }
+
+  if (badge.id === 'quran-readiness-care') {
+    return {
+      ...badge,
+      earned: progress.quranReadiness.sessions > 0,
+      progressLabel: progress.quranReadiness.sessions > 0 ? 'Readiness practiced' : 'Not started',
+      guidance: progress.quranReadiness.sessions > 0
+        ? 'Earned with parent-aware Quran readiness practice.'
+        : 'Practice Quran readiness with a parent nearby.',
+    };
+  }
+
+  return {
+    ...badge,
+    earned: false,
+    progressLabel: 'Not started',
+    guidance: 'Keep practicing calmly.',
+  };
+};
+
+export const getMilestoneBadgeStatuses = (progress: ChildProgress): MilestoneBadgeStatus[] =>
+  badgeCatalog.map((badge) => toBadgeStatus(badge, progress));
+
 export const getEarnedMilestoneBadges = (progress: ChildProgress): MilestoneBadge[] =>
-  badgeCatalog.filter((badge) => {
-    if (badge.id === 'first-five-letters') {
-      return progress.lettersLearned.length >= 5;
-    }
-
-    if (badge.id === 'steady-practice') {
-      return progress.gentleStreakDays >= 3;
-    }
-
-    if (badge.id === 'quran-readiness-care') {
-      return progress.quranReadiness.sessions > 0;
-    }
-
-    return false;
-  });
+  getMilestoneBadgeStatuses(progress)
+    .filter((badge) => badge.earned)
+    .map(({ earned, progressLabel, guidance, ...badge }) => badge);
