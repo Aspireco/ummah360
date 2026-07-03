@@ -49,6 +49,11 @@ export interface SurahMemorizationState {
   teacherReviewRequired: boolean;
 }
 
+export interface HarakahPracticeState {
+  attempts: number;
+  lastPracticedDate: string;
+}
+
 export interface ChildProgress {
   profile?: ChildProfile;
   onboarding: OnboardingState;
@@ -58,6 +63,7 @@ export interface ChildProgress {
   surahReview: Record<number, ReviewState>;
   speakingPractice: Record<string, SpeakingPracticeState>;
   surahMemorization: Record<number, SurahMemorizationState>;
+  harakahPractice: Record<string, HarakahPracticeState>;
   dailySessionsCompleted: Record<string, number>;
   gamesCompleted: Record<string, number>;
   starsEarned: number;

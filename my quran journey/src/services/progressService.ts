@@ -39,6 +39,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   surahReview: {},
   speakingPractice: {},
   surahMemorization: {},
+  harakahPractice: {},
   dailySessionsCompleted: {},
   gamesCompleted: {},
   starsEarned: 0,
@@ -94,6 +95,7 @@ export const loadProgress = async (
       surahReview: parsed.surahReview ?? {},
       speakingPractice: parsed.speakingPractice ?? {},
       surahMemorization: parsed.surahMemorization ?? {},
+      harakahPractice: parsed.harakahPractice ?? {},
       dailySessionsCompleted: parsed.dailySessionsCompleted ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
       harakatUnlocked: unique(parsed.harakatUnlocked ?? ['fatha', 'kasra', 'damma']),
@@ -233,6 +235,48 @@ export const recordMemorizationPractice = (
       },
     },
     flowersEarned: progress.flowersEarned + (practice.parentChecked ? 2 : 1),
+  }, today);
+};
+
+export const getEligibleHarakat = (progress: ChildProgress): string[] => {
+  const learnedCount = progress.lettersLearned.length;
+  const eligible = ['fatha', 'kasra', 'damma'];
+
+  if (learnedCount >= 6) {
+    eligible.push('sukoon');
+  }
+
+  if (learnedCount >= 12) {
+    eligible.push('shadda');
+  }
+
+  if (learnedCount >= 18) {
+    eligible.push('tanween');
+  }
+
+  return eligible;
+};
+
+export const recordHarakahPractice = (
+  progress: ChildProgress,
+  harakahId: string,
+  today = new Date(),
+): ChildProgress => {
+  const todayKey = today.toISOString().slice(0, 10);
+  const current = progress.harakahPractice[harakahId];
+  const eligibleHarakat = getEligibleHarakat(progress);
+
+  return touchPracticeDate({
+    ...progress,
+    harakahPractice: {
+      ...progress.harakahPractice,
+      [harakahId]: {
+        attempts: (current?.attempts ?? 0) + 1,
+        lastPracticedDate: todayKey,
+      },
+    },
+    harakatUnlocked: unique([...progress.harakatUnlocked, ...eligibleHarakat]),
+    flowersEarned: progress.flowersEarned + 1,
   }, today);
 };
 

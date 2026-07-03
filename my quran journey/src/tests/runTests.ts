@@ -21,6 +21,9 @@ import {
   createMemorizationSession,
 } from '@/services/memorizationService';
 import {
+  createHarakatLessonPlan,
+} from '@/services/harakatLessonService';
+import {
   createReviewManifestFromBundle,
   formatQuranImportValidationReport,
   getQuranImportRequirements,
@@ -48,6 +51,7 @@ import {
   markLetterPracticed,
   markSurahPracticed,
   recordDailySessionCompleted,
+  recordHarakahPractice,
   recordMemorizationPractice,
   recordSpeakingPractice,
   recordGameCompleted,
@@ -236,6 +240,29 @@ const testMemorizationService = () => {
   assert(recorded.surahMemorization[112]?.parentChecks === 1, 'Memorization practice should persist parent checks.');
   assert(recorded.surahMemorization[112]?.teacherReviewRequired, 'Memorization practice should keep teacher review required.');
   assert(recorded.surahReview[112]?.dueDate === '2026-01-08', 'Memorization practice should schedule Quran revision.');
+};
+
+const testHarakatLessonService = () => {
+  const beginnerPlan = createHarakatLessonPlan(createDefaultProgress());
+  const foundationProgress = {
+    ...createDefaultProgress(),
+    lettersLearned: ['alif', 'ba', 'ta', 'tha', 'jeem', 'ha'],
+  };
+  const foundationPlan = createHarakatLessonPlan(foundationProgress);
+  const recorded = recordHarakahPractice(foundationProgress, 'sukoon', new Date('2026-01-08T08:00:00Z'));
+
+  assert(
+    beginnerPlan.unlocked.map((item) => item.id).join(',') === 'fatha,kasra,damma',
+    'Beginner harakat lesson should start with fatha, kasra, and damma.',
+  );
+  assert(beginnerPlan.locked[0]?.id === 'sukoon', 'Sukoon should be the next locked mark for beginners.');
+  assert(beginnerPlan.target.id === 'fatha', 'Harakat lesson should choose the first unpracticed unlocked mark.');
+  assert(beginnerPlan.examples.every((example) => example.display.includes(beginnerPlan.target.mark)), 'Examples should show the target mark.');
+  assert(foundationPlan.unlocked.some((item) => item.id === 'sukoon'), 'Sukoon should unlock after six learned letters.');
+  assert(foundationPlan.locked.some((item) => item.id === 'shadda'), 'Shadda should stay locked after six learned letters.');
+  assert(recorded.harakahPractice.sukoon?.attempts === 1, 'Harakah practice should persist attempts.');
+  assert(recorded.harakahPractice.sukoon?.lastPracticedDate === '2026-01-08', 'Harakah practice should persist practice date.');
+  assert(recorded.harakatUnlocked.includes('sukoon'), 'Practicing an eligible harakah should keep it unlocked.');
 };
 
 const testRoadmapService = () => {
@@ -710,6 +737,7 @@ const run = async () => {
   testDailySessionService();
   testRevisionService();
   testMemorizationService();
+  testHarakatLessonService();
   testRoadmapService();
   testReportService();
   testSpeakingPracticeService();
