@@ -170,6 +170,16 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
         </View>
       </SectionPanel>
 
+      <SectionPanel title="Speaking practice" caption="Listen first, repeat slowly, and save a safe practice note." tone="warm">
+        <Pressable
+          accessibilityRole="button"
+          style={styles.speakingAction}
+          onPress={() => navigation.navigate('SpeakingPractice', { targetType: 'letter', targetId: letter.id })}
+        >
+          <Text style={styles.speakingActionText}>Practice saying {letter.nameEnglish}</Text>
+        </Pressable>
+      </SectionPanel>
+
       <SectionPanel title={t('exampleWord')} caption={t('pronunciationTip')} tone="plain">
         <View style={styles.infoGrid}>
           <View style={styles.wordBox}>
@@ -510,6 +520,20 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: '#C9DED6',
+  },
+  speakingAction: {
+    minHeight: 52,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  speakingActionText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   feedback: {
     color: colors.success,

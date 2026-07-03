@@ -9,6 +9,7 @@ import {
   markLetterLearned,
   markLetterPracticed,
   markSurahPracticed,
+  recordSpeakingPractice,
   recordGameCompleted,
   resetProgress,
   saveProgress,
@@ -16,6 +17,7 @@ import {
   updateChildProfile,
 } from '@/services/progressService';
 import type { PlacementResult } from '@/services/learningPlanService';
+import type { SpeakingFeedback, SpeakingTargetType } from '@/services/speakingPracticeService';
 import type { GameId } from '@/types/game';
 import type { ChildProfile, ChildProgress, GuideId, ProgressSettings } from '@/types/progress';
 
@@ -26,6 +28,11 @@ interface ProgressContextValue {
   practiceLetter: (letterId: string) => Promise<void>;
   completeGame: (gameId: GameId) => Promise<void>;
   practiceSurah: (surahNumber: number) => Promise<void>;
+  recordSpeaking: (attempt: {
+    targetType: SpeakingTargetType;
+    targetId: string;
+    feedback: SpeakingFeedback;
+  }) => Promise<void>;
   setProfile: (profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>) => Promise<void>;
   completeParentOnboarding: () => Promise<void>;
   completeChildOnboarding: (guideId: GuideId) => Promise<void>;
@@ -73,6 +80,7 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       practiceLetter: async (letterId) => persist(markLetterPracticed(progress, letterId)),
       completeGame: async (gameId) => persist(recordGameCompleted(progress, gameId)),
       practiceSurah: async (surahNumber) => persist(markSurahPracticed(progress, surahNumber)),
+      recordSpeaking: async (attempt) => persist(recordSpeakingPractice(progress, attempt)),
       setProfile: async (profile) => persist(updateChildProfile(progress, profile)),
       completeParentOnboarding: async () => persist(completeParentOnboardingProgress(progress)),
       completeChildOnboarding: async (guideId) => persist(completeChildOnboardingProgress(progress, guideId)),

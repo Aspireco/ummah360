@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PlacementResult } from '@/services/learningPlanService';
 import { scheduleNextReview } from '@/services/revisionService';
+import { getSpeakingPracticeKey, type SpeakingFeedback, type SpeakingTargetType } from '@/services/speakingPracticeService';
 import type {
   ChildProfile,
   ChildProgress,
@@ -34,6 +35,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   lettersPracticed: [],
   letterReview: {},
   surahReview: {},
+  speakingPractice: {},
   gamesCompleted: {},
   starsEarned: 0,
   flowersEarned: 0,
@@ -86,6 +88,7 @@ export const loadProgress = async (
       lettersPracticed: unique(parsed.lettersPracticed ?? []),
       letterReview: parsed.letterReview ?? {},
       surahReview: parsed.surahReview ?? {},
+      speakingPractice: parsed.speakingPractice ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
       harakatUnlocked: unique(parsed.harakatUnlocked ?? ['fatha', 'kasra', 'damma']),
       settings: {
@@ -172,6 +175,33 @@ export const markSurahPracticed = (
     },
     starsEarned: progress.starsEarned + 1,
   }, today);
+
+export const recordSpeakingPractice = (
+  progress: ChildProgress,
+  attempt: {
+    targetType: SpeakingTargetType;
+    targetId: string;
+    feedback: SpeakingFeedback;
+  },
+  today = new Date(),
+): ChildProgress => {
+  const key = getSpeakingPracticeKey(attempt.targetType, attempt.targetId);
+  const current = progress.speakingPractice[key];
+
+  return touchPracticeDate({
+    ...progress,
+    speakingPractice: {
+      ...progress.speakingPractice,
+      [key]: {
+        attempts: (current?.attempts ?? 0) + 1,
+        countedAttempts: (current?.countedAttempts ?? 0) + (attempt.feedback.canCountForPractice ? 1 : 0),
+        lastPracticedDate: today.toISOString().slice(0, 10),
+        teacherReviewRecommended: Boolean(current?.teacherReviewRecommended || attempt.feedback.teacherReviewRecommended),
+      },
+    },
+    flowersEarned: progress.flowersEarned + (attempt.feedback.canCountForPractice ? 1 : 0),
+  }, today);
+};
 
 export const updateSettings = (
   progress: ChildProgress,

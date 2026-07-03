@@ -76,6 +76,7 @@ export const ParentAreaScreen = () => {
           <SummaryTile label={t('lettersLearned')} value={summary.learnedLetterCount.toString()} />
           <SummaryTile label={t('gamesCompleted')} value={summary.gamesCompletedCount.toString()} />
           <SummaryTile label={t('stars')} value={summary.starsEarned.toString()} />
+          <SummaryTile label="Speaking attempts" value={Object.values(progress.speakingPractice).reduce((sum, item) => sum + item.attempts, 0).toString()} />
         </View>
       </SectionPanel>
 

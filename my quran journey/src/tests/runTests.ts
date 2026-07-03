@@ -14,6 +14,10 @@ import { getEarnedMilestoneBadges } from '@/services/rewardService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import {
+  createSpeakingPrompt,
+  evaluateSpeakingAttempt,
+} from '@/services/speakingPracticeService';
+import {
   createDefaultProgress,
   applyPlacementResult,
   completeChildOnboarding,
@@ -22,6 +26,7 @@ import {
   markLetterLearned,
   markLetterPracticed,
   markSurahPracticed,
+  recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
   updateChildProfile,
@@ -190,6 +195,54 @@ const testReportService = () => {
   assert(certificate.title === 'Arabic Foundation Certificate', 'Certificate should have a parent-friendly title.');
 };
 
+const testSpeakingPracticeService = () => {
+  const letterPrompt = createSpeakingPrompt({
+    targetType: 'letter',
+    targetId: 'ba',
+    displayText: 'ب',
+    audioKey: 'letters/ba',
+  });
+  const quranPrompt = createSpeakingPrompt({
+    targetType: 'surah',
+    targetId: '112',
+    displayText: 'Al-Ikhlas',
+  });
+  const earlyFeedback = evaluateSpeakingAttempt({
+    targetType: 'letter',
+    targetId: 'ba',
+    listenedCount: 0,
+    repeatedCount: 1,
+    selfRating: 'easy',
+  });
+  const carefulFeedback = evaluateSpeakingAttempt({
+    targetType: 'letter',
+    targetId: 'ba',
+    listenedCount: 2,
+    repeatedCount: 2,
+    selfRating: 'okay',
+  });
+  const quranFeedback = evaluateSpeakingAttempt({
+    targetType: 'surah',
+    targetId: '112',
+    listenedCount: 2,
+    repeatedCount: 2,
+    selfRating: 'easy',
+  });
+  const progress = recordSpeakingPractice(createDefaultProgress(), {
+    targetType: 'letter',
+    targetId: 'ba',
+    feedback: carefulFeedback,
+  }, new Date('2026-01-04T08:00:00Z'));
+
+  assert(letterPrompt.safetyLabel === 'Practice sound only', 'Letter speaking prompt should stay in practice mode.');
+  assert(quranPrompt.safetyLabel === 'Teacher review required', 'Quran speaking prompt should require teacher review.');
+  assert(!earlyFeedback.canCountForPractice, 'Speaking attempt should not count before listening.');
+  assert(carefulFeedback.canCountForPractice, 'Careful listen-repeat attempt should count for practice.');
+  assert(quranFeedback.teacherReviewRecommended, 'Quran speaking feedback should recommend teacher review.');
+  assert(progress.speakingPractice['letter:ba']?.attempts === 1, 'Speaking practice should persist attempt count.');
+  assert(progress.speakingPractice['letter:ba']?.lastPracticedDate === '2026-01-04', 'Speaking practice should persist practice date.');
+};
+
 
 const testParentGateService = () => {
   const challenge = createParentGateChallenge('amina');
@@ -347,6 +400,7 @@ const run = async () => {
   testRevisionService();
   testRoadmapService();
   testReportService();
+  testSpeakingPracticeService();
   testParentGateService();
   testCurriculumService();
   testRewardService();

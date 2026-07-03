@@ -5,6 +5,7 @@ export type RootStackParamList = {
   Home: undefined;
   LetterMap: undefined;
   LetterLesson: { letterId: string };
+  SpeakingPractice: { targetType: 'letter' | 'word' | 'surah'; targetId: string };
   QuranWords: undefined;
   Surahs: undefined;
   SurahDetail: { surahNumber: number };

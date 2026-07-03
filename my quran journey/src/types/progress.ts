@@ -31,6 +31,13 @@ export interface ReviewState {
   dueDate: string;
 }
 
+export interface SpeakingPracticeState {
+  attempts: number;
+  countedAttempts: number;
+  lastPracticedDate: string;
+  teacherReviewRecommended: boolean;
+}
+
 export interface ChildProgress {
   profile?: ChildProfile;
   onboarding: OnboardingState;
@@ -38,6 +45,7 @@ export interface ChildProgress {
   lettersPracticed: string[];
   letterReview: Record<string, ReviewState>;
   surahReview: Record<number, ReviewState>;
+  speakingPractice: Record<string, SpeakingPracticeState>;
   gamesCompleted: Record<string, number>;
   starsEarned: number;
   flowersEarned: number;

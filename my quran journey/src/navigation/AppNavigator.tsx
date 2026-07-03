@@ -12,6 +12,7 @@ import { ParentOnboardingScreen } from '@/screens/ParentOnboardingScreen';
 import { PlacementTestScreen } from '@/screens/PlacementTestScreen';
 import { ProgressScreen } from '@/screens/ProgressScreen';
 import { QuranWordsScreen } from '@/screens/QuranWordsScreen';
+import { SpeakingPracticeScreen } from '@/screens/SpeakingPracticeScreen';
 import { SurahDetailScreen } from '@/screens/SurahDetailScreen';
 import { SurahListScreen } from '@/screens/SurahListScreen';
 import type { RootStackParamList } from '@/navigation/types';
@@ -56,6 +57,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="LetterMap" component={LetterMapScreen} options={{ title: 'Garden of Letters' }} />
         <Stack.Screen name="LetterLesson" component={LetterLessonScreen} options={{ title: 'Letter Lesson' }} />
+        <Stack.Screen name="SpeakingPractice" component={SpeakingPracticeScreen} options={{ title: 'Speaking Practice' }} />
         <Stack.Screen name="QuranWords" component={QuranWordsScreen} options={{ title: 'Practice Words' }} />
         <Stack.Screen name="Surahs" component={SurahListScreen} options={{ title: 'Short Surahs' }} />
         <Stack.Screen name="SurahDetail" component={SurahDetailScreen} options={{ title: 'Surah Practice' }} />
