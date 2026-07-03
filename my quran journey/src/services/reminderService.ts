@@ -8,6 +8,18 @@ export interface ReminderPolicy {
   description: string;
 }
 
+export interface ReminderDayOption {
+  day: ReminderDay;
+  label: string;
+  selected: boolean;
+}
+
+export interface ReminderTimeOption {
+  localTime: string;
+  label: string;
+  selected: boolean;
+}
+
 const dayLabels: Record<ReminderDay, string> = {
   mon: 'Mon',
   tue: 'Tue',
@@ -18,6 +30,8 @@ const dayLabels: Record<ReminderDay, string> = {
   sun: 'Sun',
 };
 
+const reminderDayOrder: ReminderDay[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const reminderTimePresets = ['16:30', '17:00', '17:30', '18:00', '18:30', '19:00'];
 const utcDayToReminderDay: ReminderDay[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 const validDays = new Set<ReminderDay>(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
@@ -45,6 +59,48 @@ const toMinutes = (time: string): number => {
 };
 
 const currentUtcMinutes = (date: Date): number => date.getUTCHours() * 60 + date.getUTCMinutes();
+
+const formatReminderTimeLabel = (localTime: string): string => {
+  const [hours = 18, minutes = 0] = localTime.split(':').map((part) => Number.parseInt(part, 10));
+  const suffix = hours >= 12 ? 'PM' : 'AM';
+  const displayHour = hours % 12 || 12;
+  return `${displayHour}:${minutes.toString().padStart(2, '0')} ${suffix}`;
+};
+
+export const getReminderDayOptions = (progress: ChildProgress): ReminderDayOption[] => {
+  const selectedDays = new Set(normalizeDays(progress.settings.reminderDays));
+
+  return reminderDayOrder.map((day) => ({
+    day,
+    label: dayLabels[day],
+    selected: selectedDays.has(day),
+  }));
+};
+
+export const getReminderTimeOptions = (progress: ChildProgress): ReminderTimeOption[] => {
+  const selectedTime = normalizeTime(progress.settings.reminderTime);
+  const times = reminderTimePresets.includes(selectedTime)
+    ? reminderTimePresets
+    : [...reminderTimePresets, selectedTime].sort();
+
+  return times.map((localTime) => ({
+    localTime,
+    label: formatReminderTimeLabel(localTime),
+    selected: localTime === selectedTime,
+  }));
+};
+
+export const toggleReminderDay = (days: ReminderDay[], day: ReminderDay): ReminderDay[] => {
+  const normalizedDays = normalizeDays(days);
+
+  if (normalizedDays.includes(day)) {
+    return normalizedDays.length === 1
+      ? normalizedDays
+      : reminderDayOrder.filter((item) => item !== day && normalizedDays.includes(item));
+  }
+
+  return reminderDayOrder.filter((item) => item === day || normalizedDays.includes(item));
+};
 
 export const createReminderPolicy = (progress: ChildProgress): ReminderPolicy => {
   const days = normalizeDays(progress.settings.reminderDays);

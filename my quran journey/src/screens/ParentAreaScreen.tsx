@@ -13,13 +13,18 @@ import { createParentGateChallenge, validateParentGateAnswer } from '@/services/
 import { summarizeProgress } from '@/services/progressService';
 import { getQuranImportRequirements } from '@/services/quranImportService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
-import { createReminderPolicy } from '@/services/reminderService';
+import {
+  createReminderPolicy,
+  getReminderDayOptions,
+  getReminderTimeOptions,
+  toggleReminderDay,
+} from '@/services/reminderService';
 import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
-import type { UiLanguage } from '@/types/progress';
+import type { ReminderDay, UiLanguage } from '@/types/progress';
 
 export const ParentAreaScreen = () => {
   const { progress, reset, setSettings } = useProgress();
@@ -38,6 +43,8 @@ export const ParentAreaScreen = () => {
   const analyticsConsent = getAnalyticsConsentSummary(progress.settings);
   const learningInsights = createLearningInsights(progress);
   const reminderPolicy = createReminderPolicy(progress);
+  const reminderDayOptions = getReminderDayOptions(progress);
+  const reminderTimeOptions = getReminderTimeOptions(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -76,6 +83,14 @@ export const ParentAreaScreen = () => {
 
   const setLanguage = (language: UiLanguage) => {
     void setSettings({ language });
+  };
+
+  const setReminderDay = (day: ReminderDay) => {
+    void setSettings({ reminderDays: toggleReminderDay(progress.settings.reminderDays, day) });
+  };
+
+  const setReminderTime = (reminderTime: string) => {
+    void setSettings({ reminderTime });
   };
 
   return (
@@ -249,6 +264,40 @@ export const ParentAreaScreen = () => {
           onValueChange={(value) => setSettings({ reminderEnabled: value })}
         />
         <Text style={styles.sourceNote}>{reminderPolicy.description}</Text>
+        <View style={styles.settingGroup}>
+          <Text style={styles.settingGroupLabel}>Reminder days</Text>
+          <View style={styles.segmentedRow}>
+            {reminderDayOptions.map((option) => (
+              <Pressable
+                accessibilityLabel={`${option.label} reminder`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: option.selected }}
+                key={option.day}
+                style={[styles.segment, option.selected && styles.segmentActive]}
+                onPress={() => setReminderDay(option.day)}
+              >
+                <Text style={[styles.segmentText, option.selected && styles.segmentTextActive]}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <View style={styles.settingGroup}>
+          <Text style={styles.settingGroupLabel}>Reminder time</Text>
+          <View style={styles.segmentedRow}>
+            {reminderTimeOptions.map((option) => (
+              <Pressable
+                accessibilityLabel={`Practice reminder at ${option.label}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: option.selected }}
+                key={option.localTime}
+                style={[styles.segment, option.selected && styles.segmentActive]}
+                onPress={() => setReminderTime(option.localTime)}
+              >
+                <Text style={[styles.segmentText, option.selected && styles.segmentTextActive]}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
         <SettingSwitch
           label={analyticsConsent.label}
           value={progress.settings.analyticsEnabled}
@@ -499,6 +548,13 @@ const styles = StyleSheet.create({
   sourceNote: {
     ...typography.caption,
     color: colors.placeholder,
+  },
+  settingGroup: {
+    gap: spacing.sm,
+  },
+  settingGroupLabel: {
+    ...typography.caption,
+    color: colors.primaryDark,
   },
   dangerAction: {
     minHeight: 52,
