@@ -11,6 +11,7 @@ import {
 } from '@/services/contentVerificationService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { getEarnedMilestoneBadges } from '@/services/rewardService';
+import { createCurriculumRoadmap } from '@/services/roadmapService';
 import {
   createDefaultProgress,
   applyPlacementResult,
@@ -19,6 +20,7 @@ import {
   loadProgress,
   markLetterLearned,
   markLetterPracticed,
+  markSurahPracticed,
   recordGameCompleted,
   saveProgress,
   updateChildProfile,
@@ -30,6 +32,7 @@ import {
 } from '@/services/learningPlanService';
 import {
   createRevisionQueue,
+  createSurahRevisionQueue,
   scheduleNextReview,
 } from '@/services/revisionService';
 import { getCurriculumPlan } from '@/services/curriculumService';
@@ -124,7 +127,9 @@ const testRevisionService = () => {
   const strongerReview = scheduleNextReview(firstReview, new Date('2026-01-02T08:00:00Z'), true);
   const resetReview = scheduleNextReview(strongerReview, new Date('2026-01-03T08:00:00Z'), false);
   const progress = markLetterPracticed(createDefaultProgress(), 'ba', new Date('2026-01-01T08:00:00Z'));
+  const surahProgress = markSurahPracticed(createDefaultProgress(), 112, new Date('2026-01-01T08:00:00Z'));
   const dueQueue = createRevisionQueue(progress, new Date('2026-01-02T08:00:00Z'));
+  const surahQueue = createSurahRevisionQueue(surahProgress, new Date('2026-01-02T08:00:00Z'));
 
   assert(firstReview.strength === 1, 'First correct review should start at strength one.');
   assert(firstReview.dueDate === '2026-01-02', 'First correct review should be due the next day.');
@@ -132,6 +137,30 @@ const testRevisionService = () => {
   assert(strongerReview.dueDate === '2026-01-05', 'Second correct review should space to three days.');
   assert(resetReview.strength === 1, 'Incorrect review should reset strength to one.');
   assert(dueQueue[0]?.targetId === 'ba', 'Revision queue should include due practiced letters.');
+  assert(surahProgress.surahReview[112]?.dueDate === '2026-01-02', 'Surah practice should schedule Quran revision.');
+  assert(surahQueue[0]?.surahNumber === 112, 'Surah revision queue should include due practiced surahs.');
+};
+
+const testRoadmapService = () => {
+  const roadmap = createCurriculumRoadmap(
+    updateChildProfile(createDefaultProgress(), {
+      displayName: 'Maryam',
+      ageBand: '7-9',
+      dailyGoalMinutes: 10,
+    }),
+  );
+
+  assert(roadmap.thirtyDay.length === 4, 'Thirty-day roadmap should be grouped into four weekly steps.');
+  assert(roadmap.ninetyDay.length === 3, 'Ninety-day roadmap should contain three monthly milestones.');
+  assert(roadmap.yearly.length === 4, 'Yearly roadmap should contain four quarterly milestones.');
+  assert(
+    roadmap.thirtyDay[0].focus.includes('Arabic sounds'),
+    'Beginner roadmap should start with Arabic sounds.',
+  );
+  assert(
+    roadmap.yearly.some((item) => item.focus.includes('teacher review')),
+    'Yearly roadmap should include teacher review for Quran practice.',
+  );
 };
 
 const testParentGateService = () => {
@@ -288,6 +317,7 @@ const run = async () => {
   await testProgressService();
   testLearningPlanService();
   testRevisionService();
+  testRoadmapService();
   testParentGateService();
   testCurriculumService();
   testRewardService();
