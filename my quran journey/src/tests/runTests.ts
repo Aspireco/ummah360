@@ -12,7 +12,7 @@ import {
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { getEarnedMilestoneBadges, getMilestoneBadgeStatuses } from '@/services/rewardService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
-import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
+import { createParentProgressReport, createPrintableParentReport, getCertificateEligibility } from '@/services/reportService';
 import {
   createSpeakingPrompt,
   evaluateSpeakingAttempt,
@@ -565,6 +565,7 @@ const testReportService = () => {
     },
   };
   const report = createParentProgressReport(progress);
+  const printableReport = createPrintableParentReport(progress, new Date('2026-01-06T08:00:00Z'));
   const summary = summarizeProgress(progress);
   const certificate = getCertificateEligibility(progress);
 
@@ -581,6 +582,15 @@ const testReportService = () => {
   assert(report.nextFocus.includes('letter forms'), 'Report should include a concrete next focus.');
   assert(certificate.eligible, 'Six learned letters should unlock an Arabic foundation certificate.');
   assert(certificate.title === 'Arabic Foundation Certificate', 'Certificate should have a parent-friendly title.');
+  assert(printableReport.generatedDate === '2026-01-06', 'Printable report should include a stable generated date.');
+  assert(printableReport.title === "Amina's Quran Garden progress report", 'Printable report should use the child profile name in the title.');
+  assert(printableReport.sections.some((section) => section.heading === 'Learning snapshot'), 'Printable report should include a learning snapshot section.');
+  assert(
+    printableReport.sections.some((section) => section.lines.some((line) => line.includes('qualified Quran teacher'))),
+    'Printable report should include Quran teacher-review guidance.',
+  );
+  assert(printableReport.certificateTitle === 'Arabic Foundation Certificate', 'Printable report should include certificate title.');
+  assert(printableReport.shareText.includes('No Quran text, recordings, or contact details are included.'), 'Printable report should be privacy-safe for sharing.');
 };
 
 const testSpeakingPracticeService = () => {

@@ -16,6 +16,22 @@ export interface CertificateEligibility {
   reason: string;
 }
 
+export interface PrintableReportSection {
+  heading: string;
+  lines: string[];
+}
+
+export interface PrintableParentReport {
+  title: string;
+  generatedDate: string;
+  childName: string;
+  sections: PrintableReportSection[];
+  certificateTitle: string;
+  certificateStatus: string;
+  footerNote: string;
+  shareText: string;
+}
+
 export const createParentProgressReport = (progress: ChildProgress): ParentProgressReport => {
   const summary = summarizeProgress(progress);
   const childName = progress.profile?.displayName?.trim() || 'Learner';
@@ -56,5 +72,58 @@ export const getCertificateEligibility = (progress: ChildProgress): CertificateE
     eligible: false,
     title: 'Arabic Foundation Certificate',
     reason: `${Math.max(6 - progress.lettersLearned.length, 0)} more learned letters needed.`,
+  };
+};
+
+export const createPrintableParentReport = (
+  progress: ChildProgress,
+  generatedAt = new Date(),
+): PrintableParentReport => {
+  const parentReport = createParentProgressReport(progress);
+  const certificate = getCertificateEligibility(progress);
+  const generatedDate = generatedAt.toISOString().slice(0, 10);
+  const quranGuidance = progress.quranReadiness.sessions + Object.keys(progress.surahMemorization).length > 0
+    ? 'Continue Quran practice with parent supervision and qualified Quran teacher review before marking mastery.'
+    : 'Begin with Quran adab and listening readiness before any sacred-text practice.';
+  const sections: PrintableReportSection[] = [
+    {
+      heading: 'Learning snapshot',
+      lines: [
+        parentReport.summaryLine,
+        ...parentReport.highlights,
+      ],
+    },
+    {
+      heading: 'Next focus',
+      lines: [
+        parentReport.nextFocus,
+        parentReport.parentAction,
+      ],
+    },
+    {
+      heading: 'Quran care note',
+      lines: [
+        quranGuidance,
+        'No Quran text, recordings, or contact details are included.',
+      ],
+    },
+  ];
+  const certificateStatus = certificate.eligible ? 'Ready to print' : certificate.reason;
+
+  return {
+    title: `${parentReport.childName}'s Quran Garden progress report`,
+    generatedDate,
+    childName: parentReport.childName,
+    sections,
+    certificateTitle: certificate.title,
+    certificateStatus,
+    footerNote: 'For parent or teacher discussion. Not a religious certification.',
+    shareText: [
+      `${parentReport.childName}'s Quran Garden progress report`,
+      `Generated ${generatedDate}`,
+      parentReport.summaryLine,
+      `Certificate: ${certificate.title} - ${certificateStatus}`,
+      'No Quran text, recordings, or contact details are included.',
+    ].join('\n'),
   };
 };

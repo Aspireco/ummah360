@@ -21,7 +21,7 @@ import {
 } from '@/services/reminderService';
 import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
-import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
+import { createParentProgressReport, createPrintableParentReport, getCertificateEligibility } from '@/services/reportService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { AgeBand, ReminderDay, UiLanguage } from '@/types/progress';
@@ -42,6 +42,7 @@ export const ParentAreaScreen = () => {
   const surahRevisionQueue = createSurahRevisionQueue(progress);
   const roadmap = createCurriculumRoadmap(progress);
   const parentReport = createParentProgressReport(progress);
+  const printableReport = createPrintableParentReport(progress);
   const certificate = getCertificateEligibility(progress);
   const quranImportRequirements = getQuranImportRequirements();
   const analyticsConsent = getAnalyticsConsentSummary(progress.settings);
@@ -156,6 +157,16 @@ export const ParentAreaScreen = () => {
           <Text style={styles.sourceNote}>
             {certificate.eligible ? 'Ready to celebrate respectfully with a parent.' : 'Keep practicing before printing.'}
           </Text>
+        </View>
+        <View style={styles.printableCard}>
+          <Text style={styles.curriculumLabel}>Print-ready report</Text>
+          <Text style={styles.curriculumTitle}>{printableReport.title}</Text>
+          <Text style={styles.curriculumBody}>Generated {printableReport.generatedDate}</Text>
+          <Text style={styles.curriculumBody}>
+            {printableReport.certificateTitle}: {printableReport.certificateStatus}
+          </Text>
+          <Text style={styles.sourceNote}>{printableReport.footerNote}</Text>
+          <Text style={styles.sourceNote}>No Quran text, recordings, or contact details are included.</Text>
         </View>
       </SectionPanel>
 
@@ -533,6 +544,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSoft,
     borderWidth: 1,
     borderColor: '#E6D4A6',
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  printableCard: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.md,
     gap: spacing.xs,
   },
