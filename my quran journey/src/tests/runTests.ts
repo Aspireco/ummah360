@@ -150,17 +150,24 @@ const testLearningPlanService = () => {
 const testDailySessionService = () => {
   const progress = markLetterLearned(createDefaultProgress(), 'alif', new Date('2026-01-01T08:00:00Z'));
   const session = createGuidedDailySession(progress, []);
-  const progressedSession = createGuidedDailySession(progress, [session.steps[0].id]);
+  assert(session.steps.length === 3, 'Guided daily session should use the three-part daily path.');
+
+  const firstStep = session.steps[0];
+  const quranStep = session.steps[1];
+  if (!firstStep || !quranStep) {
+    throw new Error('Guided daily session should include Arabic and Quran readiness steps.');
+  }
+
+  const progressedSession = createGuidedDailySession(progress, [firstStep.id]);
   const completedSession = createGuidedDailySession(progress, session.steps.map((step) => step.id));
   const recorded = recordDailySessionCompleted(progress, new Date('2026-01-06T08:00:00Z'));
 
-  assert(session.steps.length === 3, 'Guided daily session should use the three-part daily path.');
-  assert(session.steps[0]?.status === 'current', 'First session step should start as current.');
-  assert(session.steps[0]?.destination.routeName === 'LetterLesson', 'Arabic session step should route to letter lesson.');
-  assert(session.steps[1]?.kind === 'quran-readiness', 'Second session step should be Quran readiness.');
-  assert(session.steps[1]?.destination.routeName === 'Surahs', 'Quran readiness should route to supervised surah practice.');
+  assert(firstStep.status === 'current', 'First session step should start as current.');
+  assert(firstStep.destination.routeName === 'LetterLesson', 'Arabic session step should route to letter lesson.');
+  assert(quranStep.kind === 'quran-readiness', 'Second session step should be Quran readiness.');
+  assert(quranStep.destination.routeName === 'Surahs', 'Quran readiness should route to supervised surah practice.');
   assert(
-    session.steps[1]?.respectNote.includes('verified') ?? false,
+    quranStep.respectNote?.includes('verified') ?? false,
     'Quran readiness step should explain verified content safeguards.',
   );
   assert(progressedSession.steps[0]?.status === 'complete', 'Completed session steps should be marked complete.');
