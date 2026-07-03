@@ -19,6 +19,41 @@ export interface MemorizationSession {
   steps: MemorizationStep[];
 }
 
+export interface MemorizationPracticeAttempt {
+  listenedCount: number;
+  repeatedCount: number;
+  parentChecked: boolean;
+}
+
+export interface MemorizationPracticeReadiness {
+  canSave: boolean;
+  missingRequirements: string[];
+  message: string;
+}
+
+const toPracticeCount = (count: number): number => Math.max(0, Math.round(count));
+
+export const evaluateMemorizationPracticeAttempt = (
+  attempt: MemorizationPracticeAttempt,
+): MemorizationPracticeReadiness => {
+  const missingRequirements = [
+    ...(toPracticeCount(attempt.listenedCount) > 0 ? [] : ['Listen once']),
+    ...(toPracticeCount(attempt.repeatedCount) > 0 ? [] : ['Repeat once']),
+    ...(attempt.parentChecked ? [] : ['Parent listens today']),
+  ];
+
+  return {
+    canSave: missingRequirements.length === 0,
+    missingRequirements,
+    message: missingRequirements.length === 0
+      ? 'Ready to save supervised practice. Teacher review is still required for mastery.'
+      : `${missingRequirements.join(', ')} before saving supervised practice.`,
+  };
+};
+
+export const canRecordMemorizationPractice = (attempt: MemorizationPracticeAttempt): boolean =>
+  evaluateMemorizationPracticeAttempt(attempt).canSave;
+
 export const createMemorizationSession = (
   surah: SurahContent,
   progress: ChildProgress,

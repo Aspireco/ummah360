@@ -9,7 +9,7 @@ import { getSurahByNumber } from '@/data/surahs.placeholder';
 import { translate } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
 import { canDisplayAyahAsFinal, getQuranSafetyMessage } from '@/services/contentVerificationService';
-import { createMemorizationSession } from '@/services/memorizationService';
+import { createMemorizationSession, evaluateMemorizationPracticeAttempt } from '@/services/memorizationService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 
@@ -27,6 +27,11 @@ export const SurahDetailScreen = ({ route }: Props) => {
     () => (surah ? createMemorizationSession(surah, progress) : undefined),
     [progress, surah],
   );
+  const practiceReadiness = evaluateMemorizationPracticeAttempt({
+    listenedCount,
+    repeatedCount,
+    parentChecked,
+  });
 
   if (!surah) {
     return (
@@ -65,12 +70,18 @@ export const SurahDetailScreen = ({ route }: Props) => {
           <CounterControl
             label="Listened"
             value={listenedCount}
-            onPress={() => setListenedCount((current) => current + 1)}
+            onPress={() => {
+              setSavedMessage('');
+              setListenedCount((current) => current + 1);
+            }}
           />
           <CounterControl
             label="Repeated"
             value={repeatedCount}
-            onPress={() => setRepeatedCount((current) => current + 1)}
+            onPress={() => {
+              setSavedMessage('');
+              setRepeatedCount((current) => current + 1);
+            }}
           />
         </View>
 
@@ -78,15 +89,28 @@ export const SurahDetailScreen = ({ route }: Props) => {
           accessibilityRole="checkbox"
           accessibilityState={{ checked: parentChecked }}
           style={[styles.parentCheck, parentChecked && styles.parentCheckActive]}
-          onPress={() => setParentChecked((current) => !current)}
+          onPress={() => {
+            setSavedMessage('');
+            setParentChecked((current) => !current);
+          }}
         >
           <Text style={[styles.parentCheckText, parentChecked && styles.parentCheckTextActive]}>
             Parent listened today
           </Text>
         </Pressable>
 
+        <Text style={[styles.requirementMessage, practiceReadiness.canSave && styles.requirementMessageReady]}>
+          {practiceReadiness.message}
+        </Text>
+
         <Pressable
-          style={styles.primaryAction}
+          accessibilityState={{ disabled: !practiceReadiness.canSave }}
+          disabled={!practiceReadiness.canSave}
+          style={({ pressed }) => [
+            styles.primaryAction,
+            !practiceReadiness.canSave && styles.primaryActionDisabled,
+            pressed && practiceReadiness.canSave && styles.pressed,
+          ]}
           onPress={() => {
             void recordMemorization({
               surahNumber: surah.surahNumber,
@@ -270,11 +294,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
+  primaryActionDisabled: {
+    backgroundColor: colors.borderStrong,
+  },
   primaryActionText: {
     color: colors.white,
     fontSize: 15,
     fontWeight: '900',
     textAlign: 'center',
+  },
+  requirementMessage: {
+    ...typography.caption,
+    color: colors.placeholder,
+    textAlign: 'center',
+  },
+  requirementMessageReady: {
+    color: colors.success,
   },
   savedMessage: {
     color: colors.success,

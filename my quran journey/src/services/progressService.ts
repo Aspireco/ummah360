@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PlacementResult } from '@/services/learningPlanService';
+import { canRecordMemorizationPractice } from '@/services/memorizationService';
 import { scheduleNextReview } from '@/services/revisionService';
 import { getSpeakingPracticeKey, type SpeakingFeedback, type SpeakingTargetType } from '@/services/speakingPracticeService';
 import type {
@@ -249,6 +250,10 @@ export const recordMemorizationPractice = (
 ): ChildProgress => {
   const todayKey = today.toISOString().slice(0, 10);
   const current = progress.surahMemorization[practice.surahNumber];
+
+  if (!canRecordMemorizationPractice(practice)) {
+    return progress;
+  }
 
   return touchPracticeDate({
     ...progress,

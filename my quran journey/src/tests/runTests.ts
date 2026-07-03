@@ -19,6 +19,7 @@ import {
 } from '@/services/speakingPracticeService';
 import {
   createMemorizationSession,
+  evaluateMemorizationPracticeAttempt,
 } from '@/services/memorizationService';
 import {
   createQuranReadinessSession,
@@ -262,6 +263,22 @@ const testMemorizationService = () => {
   }
 
   const session = createMemorizationSession(surah, createDefaultProgress());
+  const invalidAttempt = evaluateMemorizationPracticeAttempt({
+    listenedCount: 0,
+    repeatedCount: 0,
+    parentChecked: false,
+  });
+  const readyAttempt = evaluateMemorizationPracticeAttempt({
+    listenedCount: 1,
+    repeatedCount: 1,
+    parentChecked: true,
+  });
+  const rejected = recordMemorizationPractice(createDefaultProgress(), {
+    surahNumber: 112,
+    listenedCount: 0,
+    repeatedCount: 0,
+    parentChecked: false,
+  }, new Date('2026-01-07T08:00:00Z'));
   const recorded = recordMemorizationPractice(createDefaultProgress(), {
     surahNumber: 112,
     listenedCount: 2,
@@ -275,6 +292,11 @@ const testMemorizationService = () => {
   assert(session.steps[0]?.id === 'listen', 'First memorization step should be listening.');
   assert(session.steps[2]?.id === 'parent-check', 'Final memorization step should be parent check.');
   assert(session.masteryRequiresTeacher, 'Quran memorization mastery should require qualified teacher review.');
+  assert(!invalidAttempt.canSave, 'Memorization practice should not save before listening, repeating, and parent check.');
+  assert(invalidAttempt.message.includes('Listen'), 'Invalid memorization practice should explain the next required action.');
+  assert(readyAttempt.canSave, 'Memorization practice should save after listen-repeat-parent check.');
+  assert(Object.keys(rejected.surahMemorization).length === 0, 'Invalid memorization practice should not create session progress.');
+  assert(rejected.flowersEarned === 0, 'Invalid memorization practice should not award flowers.');
   assert(recorded.surahMemorization[112]?.sessions === 1, 'Memorization practice should persist session count.');
   assert(recorded.surahMemorization[112]?.listenedCount === 2, 'Memorization practice should persist listening count.');
   assert(recorded.surahMemorization[112]?.repeatedCount === 2, 'Memorization practice should persist repeat count.');
