@@ -18,6 +18,12 @@ export interface StorageAdapter {
   removeItem(key: string): Promise<void>;
 }
 
+export interface DailyGoalOption {
+  minutes: number;
+  label: string;
+  selected: boolean;
+}
+
 const defaultSettings: ProgressSettings = {
   language: 'en',
   audioEnabled: true,
@@ -37,6 +43,10 @@ const defaultQuranReadiness = {
   parentChecks: 0,
   teacherReviewRequired: true,
 };
+
+const dailyGoalPresets = [5, 7, 10, 15];
+
+const normalizeDailyGoalMinutes = (minutes = 7): number => Math.min(Math.max(Math.round(minutes), 5), 15);
 
 export const createDefaultProgress = (): ChildProgress => ({
   onboarding: {
@@ -64,6 +74,17 @@ export const createDefaultProgress = (): ChildProgress => ({
 });
 
 const unique = (items: string[]): string[] => Array.from(new Set(items));
+
+export const getDailyGoalOptions = (progress: ChildProgress): DailyGoalOption[] => {
+  const selectedMinutes = normalizeDailyGoalMinutes(progress.profile?.dailyGoalMinutes);
+  const options = Array.from(new Set([...dailyGoalPresets, selectedMinutes])).sort((left, right) => left - right);
+
+  return options.map((minutes) => ({
+    minutes,
+    label: `${minutes} min`,
+    selected: minutes === selectedMinutes,
+  }));
+};
 
 const touchPracticeDate = (progress: ChildProgress, today = new Date()): ChildProgress => {
   const todayKey = today.toISOString().slice(0, 10);
@@ -367,7 +388,7 @@ export const updateChildProfile = (
   profile: {
     displayName: profile.displayName.trim() || 'Learner',
     ageBand: profile.ageBand,
-    dailyGoalMinutes: Math.min(Math.max(Math.round(profile.dailyGoalMinutes), 5), 15),
+    dailyGoalMinutes: normalizeDailyGoalMinutes(profile.dailyGoalMinutes),
     guideId: progress.profile?.guideId ?? 'noor-lantern',
     placementLevel: progress.profile?.placementLevel ?? 'seed',
     createdAt: progress.profile?.createdAt ?? new Date().toISOString(),

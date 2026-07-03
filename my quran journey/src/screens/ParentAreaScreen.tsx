@@ -10,7 +10,7 @@ import { getAnalyticsConsentSummary } from '@/services/analyticsService';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import { createLearningInsights } from '@/services/learningInsightService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
-import { summarizeProgress } from '@/services/progressService';
+import { getDailyGoalOptions, summarizeProgress } from '@/services/progressService';
 import { getQuranImportRequirements } from '@/services/quranImportService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import {
@@ -27,7 +27,7 @@ import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { ReminderDay, UiLanguage } from '@/types/progress';
 
 export const ParentAreaScreen = () => {
-  const { progress, reset, setSettings } = useProgress();
+  const { progress, reset, setProfile, setSettings } = useProgress();
   const [answer, setAnswer] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [message, setMessage] = useState('');
@@ -45,6 +45,7 @@ export const ParentAreaScreen = () => {
   const reminderPolicy = createReminderPolicy(progress);
   const reminderDayOptions = getReminderDayOptions(progress);
   const reminderTimeOptions = getReminderTimeOptions(progress);
+  const dailyGoalOptions = getDailyGoalOptions(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -91,6 +92,14 @@ export const ParentAreaScreen = () => {
 
   const setReminderTime = (reminderTime: string) => {
     void setSettings({ reminderTime });
+  };
+
+  const setDailyGoalMinutes = (dailyGoalMinutes: number) => {
+    void setProfile({
+      displayName: progress.profile?.displayName ?? 'Learner',
+      ageBand: progress.profile?.ageBand ?? '7-9',
+      dailyGoalMinutes,
+    });
   };
 
   return (
@@ -220,7 +229,7 @@ export const ParentAreaScreen = () => {
         ))}
       </SectionPanel>
 
-      <SectionPanel title={t('language')} caption="Choose how much Arabic appears in the interface." tone="plain">
+      <SectionPanel title="Family settings" caption="Tune language, accessibility, reminders, and calm practice pacing." tone="plain">
         <View style={styles.segmentedRow}>
           {(['en', 'ar', 'bilingual'] as UiLanguage[]).map((language) => (
             <Pressable
@@ -233,6 +242,25 @@ export const ParentAreaScreen = () => {
               </Text>
             </Pressable>
           ))}
+        </View>
+
+        <View style={styles.settingGroup}>
+          <Text style={styles.settingGroupLabel}>Daily goal</Text>
+          <View style={styles.segmentedRow}>
+            {dailyGoalOptions.map((option) => (
+              <Pressable
+                accessibilityLabel={`${option.label} daily practice goal`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: option.selected }}
+                key={option.minutes}
+                style={[styles.segment, option.selected && styles.segmentActive]}
+                onPress={() => setDailyGoalMinutes(option.minutes)}
+              >
+                <Text style={[styles.segmentText, option.selected && styles.segmentTextActive]}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.sourceNote}>The daily path stays short so practice feels steady, not pressured.</Text>
         </View>
 
         <SettingSwitch

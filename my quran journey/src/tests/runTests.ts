@@ -56,6 +56,7 @@ import {
   applyPlacementResult,
   completeChildOnboarding,
   completeParentOnboarding,
+  getDailyGoalOptions,
   loadProgress,
   markLetterLearned,
   markLetterPracticed,
@@ -144,6 +145,8 @@ const testProgressService = async () => {
   });
   const onboarded = completeChildOnboarding(completeParentOnboarding(profiled), 'noor-lantern');
   const updated = recordGameCompleted(markLetterLearned(onboarded, 'alif'), 'letter-pop');
+  const defaultGoalOptions = getDailyGoalOptions(initial);
+  const profiledGoalOptions = getDailyGoalOptions(profiled);
 
   await saveProgress(updated, storage);
   const loaded = await loadProgress(storage);
@@ -155,6 +158,11 @@ const testProgressService = async () => {
   assert(loaded.lettersLearned.includes('alif'), 'Saved progress should include learned letter.');
   assert(loaded.gamesCompleted['letter-pop'] === 1, 'Saved progress should include completed game count.');
   assert(loaded.starsEarned >= 2, 'Progress should award stars for lessons and games.');
+  assert(defaultGoalOptions.map((option) => option.minutes).join(',') === '5,7,10,15', 'Daily goal options should expose healthy short-session presets.');
+  assert(defaultGoalOptions.find((option) => option.minutes === 7)?.selected === true, 'Daily goal options should default to seven minutes.');
+  assert(profiledGoalOptions.map((option) => option.minutes).join(',') === '5,7,8,10,15', 'Daily goal options should include the current custom goal.');
+  assert(profiledGoalOptions.find((option) => option.minutes === 8)?.selected === true, 'Daily goal options should mark the current profile goal.');
+  assert(profiledGoalOptions.every((option) => option.label.endsWith(' min')), 'Daily goal options should use compact parent-facing labels.');
 };
 
 const testLearningPlanService = () => {
