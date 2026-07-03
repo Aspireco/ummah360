@@ -19,6 +19,7 @@ import {
 } from '@/services/speakingPracticeService';
 import {
   createReviewManifestFromBundle,
+  formatQuranImportValidationReport,
   getQuranImportRequirements,
   validateQuranContentBundle,
   type QuranContentBundle,
@@ -529,6 +530,33 @@ const testQuranImportRequirements = () => {
   );
 };
 
+const testQuranImportReportFormatting = () => {
+  const failingReport = formatQuranImportValidationReport({
+    sourceLabel: 'content/quran/incomplete.bundle.json',
+    validation: validateQuranContentBundle({
+      source: {
+        sourceName: '',
+        sourceReference: '',
+        checksum: '',
+        licenseNote: '',
+      },
+      reviewers: [],
+      audioLicenseNote: '',
+      surahs: [],
+    }),
+  });
+  const passingReport = formatQuranImportValidationReport({
+    sourceLabel: 'content/quran/reviewed-sample.bundle.json',
+    validation: validateQuranContentBundle(createReviewedMockBundle()),
+  });
+
+  assert(failingReport.exitCode === 1, 'Failing Quran import report should use exit code one.');
+  assert(failingReport.lines[0]?.includes('content/quran/incomplete.bundle.json') ?? false, 'Report should include bundle path.');
+  assert(failingReport.lines.some((line) => line.includes('BLOCKER')), 'Failing report should label blockers.');
+  assert(passingReport.exitCode === 0, 'Passing Quran import report should use exit code zero.');
+  assert(passingReport.lines.some((line) => line.includes('ready for release review')), 'Passing report should say the bundle is ready for review.');
+};
+
 const testAnalyticsRequiresParentOptIn = () => {
   const progress = createDefaultProgress();
   const event = createSafeAnalyticsEvent(progress, {
@@ -653,6 +681,7 @@ const run = async () => {
   testQuranImportRejectsIncompleteBundle();
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRequirements();
+  testQuranImportReportFormatting();
   testAnalyticsRequiresParentOptIn();
   testAnalyticsStripsUnsafeChildPayload();
   testLearningInsightsPrioritizeTeacherReview();

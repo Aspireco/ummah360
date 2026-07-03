@@ -1,0 +1,44 @@
+{
+  "source": {
+    "sourceName": "Reviewed sample source",
+    "sourceReference": "Internal validation fixture 2026-01",
+    "checksum": "sha256:sample-reviewed-bundle",
+    "licenseNote": "Sample fixture only. Not Quran text."
+  },
+  "reviewers": [
+    {
+      "name": "Qualified Quran teacher",
+      "role": "quran_teacher",
+      "reviewedDate": "2026-01-05"
+    }
+  ],
+  "audioLicenseNote": "Sample certified recitation metadata fixture. Not production audio.",
+  "surahs": [
+    {
+      "surahNumber": 112,
+      "surahNameArabic": "Reviewed sample surah name",
+      "surahNameEnglish": "Al-Ikhlas",
+      "ayahs": [
+        {
+          "ayahNumber": 1,
+          "arabicText": "verified arabic sample",
+          "translation": "verified translation sample",
+          "transliteration": "verified transliteration sample",
+          "audioKey": "surahs/112/001",
+          "verifiedSource": {
+            "sourceName": "Reviewed sample source",
+            "sourceReference": "Internal validation fixture 2026-01"
+          },
+          "reviewStatus": "verified"
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "sourceName": "Reviewed sample source",
+        "sourceReference": "Internal validation fixture 2026-01",
+        "verifiedBy": "Qualified Quran teacher",
+        "verifiedDate": "2026-01-05"
+      }
+    }
+  ]
+}

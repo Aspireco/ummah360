@@ -51,6 +51,16 @@ export interface QuranReviewManifest {
   warnings: string[];
 }
 
+export interface QuranImportValidationReport {
+  exitCode: 0 | 1;
+  lines: string[];
+}
+
+export interface QuranImportReportInput {
+  sourceLabel: string;
+  validation: QuranImportValidationResult;
+}
+
 const qualifiedReviewerRoles: QuranReviewerRole[] = ['quran_teacher', 'scholar'];
 
 const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
@@ -169,5 +179,36 @@ export const createReviewManifestFromBundle = (bundle: QuranContentBundle): Qura
     ayahCount: validation.ayahCount,
     blockers: validation.blockers,
     warnings: validation.warnings,
+  };
+};
+
+export const formatQuranImportValidationReport = ({
+  sourceLabel,
+  validation,
+}: QuranImportReportInput): QuranImportValidationReport => {
+  const lines = [
+    `Quran bundle: ${sourceLabel}`,
+    `Surahs: ${validation.surahCount}`,
+    `Ayahs: ${validation.ayahCount}`,
+    `Qualified reviewers: ${validation.qualifiedReviewerCount}`,
+  ];
+
+  if (validation.readyForRelease) {
+    lines.push('Status: ready for release review');
+  } else {
+    lines.push('Status: blocked');
+  }
+
+  validation.blockers.forEach((blocker) => {
+    lines.push(`BLOCKER: ${blocker}`);
+  });
+
+  validation.warnings.forEach((warning) => {
+    lines.push(`WARNING: ${warning}`);
+  });
+
+  return {
+    exitCode: validation.readyForRelease ? 0 : 1,
+    lines,
   };
 };
