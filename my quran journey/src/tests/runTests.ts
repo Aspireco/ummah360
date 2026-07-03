@@ -24,6 +24,9 @@ import {
   createQuranReadinessSession,
 } from '@/services/quranReadinessService';
 import {
+  createPracticeWordPlan,
+} from '@/services/practiceWordService';
+import {
   createHarakatLessonPlan,
 } from '@/services/harakatLessonService';
 import {
@@ -296,6 +299,26 @@ const testHarakatLessonService = () => {
   assert(recorded.harakahPractice.sukoon?.attempts === 1, 'Harakah practice should persist attempts.');
   assert(recorded.harakahPractice.sukoon?.lastPracticedDate === '2026-01-08', 'Harakah practice should persist practice date.');
   assert(recorded.harakatUnlocked.includes('sukoon'), 'Practicing an eligible harakah should keep it unlocked.');
+};
+
+const testPracticeWordService = () => {
+  const lockedPlan = createPracticeWordPlan(createDefaultProgress());
+  const readableProgress = {
+    ...createDefaultProgress(),
+    lettersLearned: ['ba', 'alif'],
+  };
+  const readablePlan = createPracticeWordPlan(readableProgress);
+
+  assert(lockedPlan.currentWord.id === 'practice-bab', 'Practice word plan should start from the first word.');
+  assert(!lockedPlan.currentReadable, 'Practice word plan should lock words until required letters are learned.');
+  assert(
+    lockedPlan.missingLetters.map((letter) => letter.id).join(',') === 'ba,alif',
+    'Practice word plan should list missing prerequisite letters.',
+  );
+  assert(readablePlan.currentReadable, 'Practice word plan should unlock words when prerequisite letters are learned.');
+  assert(readablePlan.currentWord.id === 'practice-bab', 'Practice word plan should select the first readable word.');
+  assert(readablePlan.safeLabel === 'Practice words only. Not Quran text.', 'Practice word plan should keep non-Quran safety label.');
+  assert(readablePlan.readableWords.every((word) => word.isQuranic === false), 'Readable practice words should never be labeled as Quran text.');
 };
 
 const testRoadmapService = () => {
@@ -813,6 +836,7 @@ const run = async () => {
   testMemorizationService();
   testQuranReadinessService();
   testHarakatLessonService();
+  testPracticeWordService();
   testRoadmapService();
   testReportService();
   testSpeakingPracticeService();

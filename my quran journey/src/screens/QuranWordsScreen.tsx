@@ -4,11 +4,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AudioButton } from '@/components/AudioButton';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
-import { arabicLetters, harakat } from '@/data/arabicLetters';
-import { practiceWords } from '@/data/practiceWords';
+import { arabicLetters, getLetterById, harakat } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
 import { playFeedbackAudio } from '@/services/audioService';
+import { createPracticeWordPlan } from '@/services/practiceWordService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import { checkHarakahAnswer, checkLetterAnswer } from '@/utils/gameLogic';
@@ -20,8 +20,9 @@ export const QuranWordsScreen = ({ navigation }: Props) => {
   const { progress, practiceLetter } = useProgress();
   const [feedback, setFeedback] = useState('');
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
-  const word = practiceWords[0];
-  const targetLetter = arabicLetters.find((letter) => letter.id === word.targetLetterIds[0]) ?? arabicLetters[0];
+  const plan = createPracticeWordPlan(progress);
+  const word = plan.currentWord;
+  const targetLetter = plan.missingLetters[0] ?? getLetterById(word.targetLetterIds[0]) ?? arabicLetters[0];
   const targetHarakah = harakat[0];
   const harakahOptions = useMemo(() => shuffle(harakat.slice(0, 4)), []);
   const canPlayFeedback = progress.settings.audioEnabled && !progress.settings.reduceSoundEffects;
@@ -48,12 +49,33 @@ export const QuranWordsScreen = ({ navigation }: Props) => {
 
   return (
     <Screen>
-      <SectionPanel title={t('practiceWords')} caption={t('practiceWordsSafeLabel')} tone="warm">
+      <SectionPanel title={t('practiceWords')} caption={plan.safeLabel} tone="warm">
         <View style={styles.wordHero}>
           <Text style={styles.wordHeroText}>{word.arabic}</Text>
-          <Text style={styles.wordHeroLabel}>Practice word</Text>
+          <Text style={styles.wordHeroLabel}>
+            {plan.currentReadable ? `${word.meaning} - ready word` : `${word.meaning} - learn letters first`}
+          </Text>
         </View>
       </SectionPanel>
+
+      {!plan.currentReadable ? (
+        <SectionPanel title="Unlock this word" caption="Learn these letters before reading the full word." tone="cool">
+          <View style={styles.missingGrid}>
+            {plan.missingLetters.map((letter) => (
+              <Pressable
+                key={letter.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Practice ${letter.nameEnglish}`}
+                style={({ pressed }) => [styles.missingLetterCard, pressed && styles.pressed]}
+                onPress={() => navigation.navigate('LetterLesson', { letterId: letter.id })}
+              >
+                <Text style={styles.missingLetter}>{letter.arabic}</Text>
+                <Text style={styles.missingLetterName}>{letter.nameEnglish}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </SectionPanel>
+      ) : null}
 
       <SectionPanel title={t('harakatIntro')} caption="Short vowels children meet before Quran reading." tone="plain">
         <Pressable
@@ -76,35 +98,39 @@ export const QuranWordsScreen = ({ navigation }: Props) => {
         </View>
       </SectionPanel>
 
-      <SectionPanel title={t('matchHarakah')} caption="Pick the vowel mark that matches the sound." tone="cool">
-        <Text style={styles.bigCombo}>{targetLetter.arabic + targetHarakah.mark}</Text>
-        <View style={styles.optionRow}>
-          {harakahOptions.map((item) => (
-            <Pressable key={item.id} style={styles.option} onPress={() => answerHarakah(item.id)}>
-              <Text style={styles.optionText}>{item.englishName}</Text>
-              <Text style={styles.optionArabic}>{item.mark}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </SectionPanel>
+      {plan.currentReadable ? (
+        <>
+          <SectionPanel title={t('matchHarakah')} caption="Pick the vowel mark that matches the sound." tone="cool">
+            <Text style={styles.bigCombo}>{targetLetter.arabic + targetHarakah.mark}</Text>
+            <View style={styles.optionRow}>
+              {harakahOptions.map((item) => (
+                <Pressable key={item.id} style={styles.option} onPress={() => answerHarakah(item.id)}>
+                  <Text style={styles.optionText}>{item.englishName}</Text>
+                  <Text style={styles.optionArabic}>{item.mark}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </SectionPanel>
 
-      <SectionPanel title={t('findInPracticeWord')} caption={`${targetLetter.nameEnglish} / ${targetLetter.nameArabic}`} tone="plain">
-        <Text style={styles.word}>{word.arabic}</Text>
-        <View style={styles.optionRow}>
-          {word.targetLetterIds.map((letterId) => {
-            const item = arabicLetters.find((letter) => letter.id === letterId) ?? arabicLetters[0];
-            return (
-              <Pressable key={letterId} style={styles.letterOption} onPress={() => answerLetter(letterId)}>
-                <Text style={styles.letterOptionText}>{item.arabic}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </SectionPanel>
+          <SectionPanel title={t('findInPracticeWord')} caption={`${targetLetter.nameEnglish} / ${targetLetter.nameArabic}`} tone="plain">
+            <Text style={styles.word}>{word.arabic}</Text>
+            <View style={styles.optionRow}>
+              {word.targetLetterIds.map((letterId) => {
+                const item = getLetterById(letterId) ?? arabicLetters[0];
+                return (
+                  <Pressable key={letterId} style={styles.letterOption} onPress={() => answerLetter(letterId)}>
+                    <Text style={styles.letterOptionText}>{item.arabic}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </SectionPanel>
 
-      <SectionPanel title={t('listenPick')} caption={t('audioPlaceholder')} tone="plain">
-        <AudioButton label={t('playAudio')} audioKey={word.audioKey} kind="practiceWord" />
-      </SectionPanel>
+          <SectionPanel title={t('listenPick')} caption={t('audioPlaceholder')} tone="plain">
+            <AudioButton label={t('playAudio')} audioKey={word.audioKey} kind="practiceWord" />
+          </SectionPanel>
+        </>
+      ) : null}
 
       {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
     </Screen>
@@ -131,6 +157,35 @@ const styles = StyleSheet.create({
   wordHeroLabel: {
     ...typography.caption,
     color: colors.placeholder,
+  },
+  missingGrid: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  missingLetterCard: {
+    minWidth: 96,
+    minHeight: 94,
+    flexGrow: 1,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  missingLetter: {
+    color: colors.primaryDark,
+    fontSize: 38,
+    lineHeight: 48,
+    fontWeight: '900',
+    writingDirection: 'rtl',
+  },
+  missingLetterName: {
+    ...typography.caption,
+    color: colors.muted,
   },
   harakatGrid: {
     flexDirection: 'row',
