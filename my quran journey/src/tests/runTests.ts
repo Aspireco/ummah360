@@ -18,6 +18,12 @@ import {
   evaluateSpeakingAttempt,
 } from '@/services/speakingPracticeService';
 import {
+  createReviewManifestFromBundle,
+  getQuranImportRequirements,
+  validateQuranContentBundle,
+  type QuranContentBundle,
+} from '@/services/quranImportService';
+import {
   createDefaultProgress,
   applyPlacementResult,
   completeChildOnboarding,
@@ -375,6 +381,103 @@ const testContentVerification = () => {
   assert(verifiedChecklist.blockers.length === 0, 'Verified Quran content should have no release blockers.');
 };
 
+const createReviewedMockBundle = (): QuranContentBundle => ({
+  source: {
+    sourceName: 'Reviewed Mushaf source',
+    sourceReference: 'Internal source package 2026-01',
+    checksum: 'sha256:abc123',
+    licenseNote: 'Text source approved for app use.',
+  },
+  reviewers: [
+    {
+      name: 'Qualified Quran teacher',
+      role: 'quran_teacher',
+      reviewedDate: '2026-01-05',
+    },
+  ],
+  audioLicenseNote: 'Certified recitation audio licensed for app use.',
+  surahs: [
+    {
+      surahNumber: 112,
+      surahNameArabic: 'Reviewed Surah Name',
+      surahNameEnglish: 'Al-Ikhlas',
+      ayahs: [
+        {
+          ayahNumber: 1,
+          arabicText: 'verified arabic sample',
+          translation: 'verified translation sample',
+          transliteration: 'verified transliteration sample',
+          audioKey: 'surahs/112/001',
+          verifiedSource: {
+            sourceName: 'Reviewed Mushaf source',
+            sourceReference: 'Internal source package 2026-01',
+          },
+          reviewStatus: 'verified' as const,
+        },
+      ],
+      verification: {
+        status: 'verified' as const,
+        sourceName: 'Reviewed Mushaf source',
+        sourceReference: 'Internal source package 2026-01',
+        verifiedBy: 'Qualified Quran teacher',
+        verifiedDate: '2026-01-05',
+      },
+    },
+  ],
+});
+
+const testQuranImportRejectsIncompleteBundle = () => {
+  const result = validateQuranContentBundle({
+    source: {
+      sourceName: '',
+      sourceReference: '',
+      checksum: '',
+      licenseNote: '',
+    },
+    reviewers: [],
+    audioLicenseNote: '',
+    surahs: [],
+  });
+
+  assert(!result.readyForRelease, 'Incomplete Quran import bundle should not be release-ready.');
+  assert(result.blockers.includes('Verified Mushaf source name is required.'), 'Import should require a verified source name.');
+  assert(result.blockers.includes('Bundle source checksum is required.'), 'Import should require a source checksum.');
+  assert(result.blockers.includes('At least one qualified Quran reviewer is required.'), 'Import should require a qualified Quran reviewer.');
+  assert(result.blockers.includes('Certified recitation audio license is required.'), 'Import should require certified recitation audio licensing.');
+  assert(result.blockers.includes('At least one surah must be included in the import bundle.'), 'Import should require surah content.');
+};
+
+const testQuranImportAcceptsReviewedBundle = () => {
+  const bundle = createReviewedMockBundle();
+  const result = validateQuranContentBundle(bundle);
+  const manifest = createReviewManifestFromBundle(bundle);
+
+  assert(result.readyForRelease, 'Reviewed Quran import bundle should be release-ready.');
+  assert(result.blockers.length === 0, 'Reviewed Quran import bundle should have no blockers.');
+  assert(manifest.readyForRelease, 'Review manifest should preserve release readiness.');
+  assert(manifest.surahCount === 1, 'Review manifest should count imported surahs.');
+  assert(manifest.ayahCount === 1, 'Review manifest should count imported ayahs.');
+  assert(manifest.qualifiedReviewerCount === 1, 'Review manifest should count qualified Quran reviewers.');
+  assert(manifest.source.checksum === 'sha256:abc123', 'Review manifest should preserve source checksum.');
+};
+
+const testQuranImportRequirements = () => {
+  const requirements = getQuranImportRequirements();
+
+  assert(
+    requirements.some((requirement) => requirement.id === 'source-checksum' && requirement.required),
+    'Import requirements should include source checksum.',
+  );
+  assert(
+    requirements.some((requirement) => requirement.id === 'qualified-reviewer' && requirement.required),
+    'Import requirements should include qualified reviewer.',
+  );
+  assert(
+    requirements.some((requirement) => requirement.id === 'audio-license' && requirement.required),
+    'Import requirements should include audio license.',
+  );
+};
+
 const testLearningAudioAssets = () => {
   const audioKeys = [
     ...arabicLetters.map((letter) => letter.audioKey),
@@ -408,6 +511,9 @@ const run = async () => {
   testAccessibilityDefaults();
   testGameLogic();
   testContentVerification();
+  testQuranImportRejectsIncompleteBundle();
+  testQuranImportAcceptsReviewedBundle();
+  testQuranImportRequirements();
   testLearningAudioAssets();
   console.log('All Quran Garden tests passed.');
 };
