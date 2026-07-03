@@ -991,6 +991,26 @@ const testLearningInsightsPrioritizeTeacherReview = () => {
   assert(Boolean(priority?.action.includes('qualified teacher')), 'Teacher review insight should route to a qualified teacher.');
 };
 
+const testLearningInsightsSeparateArabicSpeakingReview = () => {
+  const hardArabicFeedback = evaluateSpeakingAttempt({
+    targetType: 'letter',
+    targetId: 'ba',
+    listenedCount: 1,
+    repeatedCount: 1,
+    selfRating: 'hard',
+  });
+  const progress = recordSpeakingPractice(createDefaultProgress(), {
+    targetType: 'letter',
+    targetId: 'ba',
+    feedback: hardArabicFeedback,
+  }, new Date('2026-01-02T08:00:00Z'));
+  const insights = createLearningInsights(progress, new Date('2026-01-02T08:00:00Z'));
+
+  assert(insights.some((insight) => insight.id === 'arabic-speaking-review'), 'Insights should flag hard Arabic speaking practice separately.');
+  assert(!insights.some((insight) => insight.id === 'teacher-recitation-review'), 'Arabic speaking review should not be mislabeled as Quran recitation review.');
+  assert(insights.find((insight) => insight.id === 'arabic-speaking-review')?.severity === 'attention', 'Arabic speaking review should be calm attention, not urgent Quran review.');
+};
+
 const testLearningInsightsFlagQuranReadinessTeacherReview = () => {
   const progress = recordQuranReadinessPractice(createDefaultProgress(), {
     adabReady: true,
@@ -1062,6 +1082,7 @@ const run = async () => {
   testAnalyticsRequiresParentOptIn();
   testAnalyticsStripsUnsafeChildPayload();
   testLearningInsightsPrioritizeTeacherReview();
+  testLearningInsightsSeparateArabicSpeakingReview();
   testLearningInsightsFlagQuranReadinessTeacherReview();
   testLearningInsightsDefaultToSteadyProgress();
   testLearningAudioAssets();

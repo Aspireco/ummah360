@@ -29,11 +29,14 @@ export const createLearningInsights = (
   const insights: LearningInsight[] = [];
   const arabicReviewQueue = createRevisionQueue(progress, today);
   const quranRevisionQueue = createSurahRevisionQueue(progress, today);
-  const needsTeacherReview = Object.values(progress.speakingPractice).some(
-    (practice) => practice.teacherReviewRecommended,
+  const needsQuranTeacherReview = Object.entries(progress.speakingPractice).some(
+    ([key, practice]) => key.startsWith('surah:') && practice.teacherReviewRecommended,
+  );
+  const needsArabicSpeakingReview = Object.entries(progress.speakingPractice).some(
+    ([key, practice]) => !key.startsWith('surah:') && practice.teacherReviewRecommended,
   );
 
-  if (needsTeacherReview) {
+  if (needsQuranTeacherReview) {
     insights.push({
       id: 'teacher-recitation-review',
       area: 'speaking',
@@ -41,6 +44,17 @@ export const createLearningInsights = (
       title: 'Teacher review recommended',
       detail: 'A Quran speaking practice was marked for human review. The app should not certify recitation accuracy.',
       action: 'Ask a qualified teacher to listen before counting this as Quran mastery.',
+    });
+  }
+
+  if (needsArabicSpeakingReview) {
+    insights.push({
+      id: 'arabic-speaking-review',
+      area: 'speaking',
+      severity: 'attention',
+      title: 'Arabic sound needs support',
+      detail: 'A speaking practice felt hard. Keep it in short review and model the sound slowly.',
+      action: 'Replay the letter audio, repeat gently, and ask a parent or teacher to listen if it stays hard.',
     });
   }
 
