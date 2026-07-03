@@ -15,7 +15,7 @@ import {
 } from '@/services/speakingPracticeService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
-import { shouldUseSensoryFeedback } from '@/utils/accessibility';
+import { canPlayFeedbackAudio, shouldUseSensoryFeedback } from '@/utils/accessibility';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SpeakingPractice'>;
 
@@ -53,7 +53,7 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
     if (!currentFeedback.canCountForPractice) {
       setFeedbackMessage(currentFeedback.message);
 
-      if (canUseSensoryFeedback) {
+      if (canPlayFeedbackAudio('keepPracticing', progress.settings)) {
         void playFeedbackAudio('keepPracticing');
       }
 
@@ -67,7 +67,7 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
     });
     setFeedbackMessage(currentFeedback.message);
 
-    if (canUseSensoryFeedback) {
+    if (canPlayFeedbackAudio('beautifulEffort', progress.settings)) {
       void playFeedbackAudio('beautifulEffort');
     }
   };

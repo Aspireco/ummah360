@@ -17,7 +17,7 @@ import {
 } from '@/services/letterFormService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
-import { shouldUseSensoryFeedback } from '@/utils/accessibility';
+import { canPlayFeedbackAudio, shouldUseSensoryFeedback } from '@/utils/accessibility';
 import { checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
 import { shuffle, takeRandom } from '@/utils/randomize';
 
@@ -88,7 +88,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerLetter = async (letterId: string) => {
     const result = checkLetterAnswer(letterId, letter.id);
     setFeedback(t(result.feedbackKey));
-    if (canUseSensoryFeedback) {
+    if (canPlayFeedbackAudio(result.feedbackKey, progress.settings)) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -101,7 +101,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerSound = async (name: string) => {
     const result = checkTextAnswer(name, letter.nameEnglish);
     setFeedback(t(result.feedbackKey));
-    if (canUseSensoryFeedback) {
+    if (canPlayFeedbackAudio(result.feedbackKey, progress.settings)) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -114,7 +114,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerForm = async (kind: LetterFormKind) => {
     const result = checkLetterFormAnswer(kind, formChallenge.target.kind);
     setFeedback(t(result.feedbackKey));
-    if (canUseSensoryFeedback) {
+    if (canPlayFeedbackAudio(result.feedbackKey, progress.settings)) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -127,7 +127,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
     await completeLetter(letter.id);
     setCompletedSteps({ listen: true, say: true, trace: true, find: true });
     setFeedback(t('beautifulEffort'));
-    if (canUseSensoryFeedback) {
+    if (canPlayFeedbackAudio('beautifulEffort', progress.settings)) {
       void playFeedbackAudio('beautifulEffort');
     }
   };
@@ -237,6 +237,8 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
             markStep('trace');
             if (canUseSensoryFeedback) {
               Vibration.vibrate(10);
+            }
+            if (canPlayFeedbackAudio('beautifulEffort', progress.settings)) {
               void playFeedbackAudio('beautifulEffort');
             }
           }}

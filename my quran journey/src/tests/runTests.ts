@@ -104,6 +104,7 @@ import {
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
 import {
   createReadableTextProps,
+  canPlayFeedbackAudio,
   getReadingSupportDefaults,
   getTextScalingDefaults,
   shouldUseSensoryFeedback,
@@ -771,6 +772,10 @@ const testSensoryFeedbackPolicy = () => {
   assert(shouldUseSensoryFeedback(defaults.settings), 'Sensory feedback should be available by default.');
   assert(!shouldUseSensoryFeedback(reduced.settings), 'Reduced sound effects should also suppress haptics.');
   assert(!shouldUseSensoryFeedback(muted.settings), 'Disabled audio should suppress sensory feedback.');
+  assert(canPlayFeedbackAudio('beautifulEffort', defaults.settings), 'Known feedback audio should play when parent settings allow it.');
+  assert(!canPlayFeedbackAudio('beautifulEffort', reduced.settings), 'Reduced sound effects should suppress feedback audio.');
+  assert(!canPlayFeedbackAudio('beautifulEffort', muted.settings), 'Disabled audio should suppress feedback audio.');
+  assert(!canPlayFeedbackAudio('unknown', defaults.settings), 'Unknown feedback keys should not play audio.');
 };
 
 const testReminderService = () => {

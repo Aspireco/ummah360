@@ -1,5 +1,13 @@
 import type { ProgressSettings } from '@/types/progress';
 
+const feedbackAudioKeys = new Set([
+  'greatJob',
+  'tryAgain',
+  'youFoundLetter',
+  'beautifulEffort',
+  'keepPracticing',
+]);
+
 export interface TextScalingDefaults {
   allowFontScaling: boolean;
   maxFontSizeMultiplier: number;
@@ -62,3 +70,6 @@ export const createReadableTextProps = (
 
 export const shouldUseSensoryFeedback = (settings: ProgressSettings): boolean =>
   settings.audioEnabled && !settings.reduceSoundEffects;
+
+export const canPlayFeedbackAudio = (feedbackKey: string, settings: ProgressSettings): boolean =>
+  shouldUseSensoryFeedback(settings) && feedbackAudioKeys.has(feedbackKey);
