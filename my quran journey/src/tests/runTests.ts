@@ -2,7 +2,7 @@
 
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { arabicLetters } from '@/data/arabicLetters';
+import { arabicLetters, getLetterById } from '@/data/arabicLetters';
 import { practiceWords } from '@/data/practiceWords';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import {
@@ -26,6 +26,10 @@ import {
 import {
   createPracticeWordPlan,
 } from '@/services/practiceWordService';
+import {
+  checkLetterFormAnswer,
+  createLetterFormChallenge,
+} from '@/services/letterFormService';
 import {
   createHarakatLessonPlan,
 } from '@/services/harakatLessonService';
@@ -319,6 +323,30 @@ const testPracticeWordService = () => {
   assert(readablePlan.currentWord.id === 'practice-bab', 'Practice word plan should select the first readable word.');
   assert(readablePlan.safeLabel === 'Practice words only. Not Quran text.', 'Practice word plan should keep non-Quran safety label.');
   assert(readablePlan.readableWords.every((word) => word.isQuranic === false), 'Readable practice words should never be labeled as Quran text.');
+};
+
+const testLetterFormService = () => {
+  const ba = getLetterById('ba');
+  const alif = getLetterById('alif');
+
+  if (!ba || !alif) {
+    throw new Error('Expected ba and alif fixtures.');
+  }
+
+  const baChallenge = createLetterFormChallenge(ba);
+  const alifChallenge = createLetterFormChallenge(alif);
+  const correct = checkLetterFormAnswer(baChallenge.target.kind, baChallenge.target.kind);
+  const incorrect = checkLetterFormAnswer('isolated', baChallenge.target.kind);
+
+  assert(
+    baChallenge.forms.map((form) => form.kind).join(',') === 'isolated,beginning,middle,end',
+    'Letter form challenge should include the four required Arabic forms.',
+  );
+  assert(baChallenge.target.kind === 'beginning', 'Connected letters should start form practice with the beginning shape.');
+  assert(baChallenge.options.some((option) => option.kind === baChallenge.target.kind), 'Form options should include the target form.');
+  assert(alifChallenge.target.kind === 'middle', 'Right-joining-only letters should avoid duplicate isolated beginning form as the target.');
+  assert(correct.correct, 'Letter form answer should pass when the selected form matches the target.');
+  assert(!incorrect.correct, 'Letter form answer should fail when the selected form does not match the target.');
 };
 
 const testRoadmapService = () => {
@@ -851,6 +879,7 @@ const run = async () => {
   testQuranReadinessService();
   testHarakatLessonService();
   testPracticeWordService();
+  testLetterFormService();
   testRoadmapService();
   testReportService();
   testSpeakingPracticeService();

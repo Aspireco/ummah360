@@ -9,6 +9,11 @@ import { arabicLetters, getLetterById } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
 import { playFeedbackAudio, playLetterAudio } from '@/services/audioService';
+import {
+  checkLetterFormAnswer,
+  createLetterFormChallenge,
+  type LetterFormKind,
+} from '@/services/letterFormService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import { checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
@@ -49,12 +54,8 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   );
 
   const nextLetter = arabicLetters[letter.unlockOrder % arabicLetters.length];
-  const formItems = [
-    [t('isolated'), letter.isolatedForm],
-    [t('beginning'), letter.beginningForm],
-    [t('middle'), letter.middleForm],
-    [t('end'), letter.endForm],
-  ];
+  const formChallenge = useMemo(() => createLetterFormChallenge(letter), [letter]);
+  const formItems = formChallenge.forms;
   const loopItems: Array<{ id: LessonStep; step: string; label: string }> = [
     { id: 'listen', step: '1', label: 'Listen' },
     { id: 'say', step: '2', label: 'Say' },
@@ -106,6 +107,18 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
     }
   };
 
+  const answerForm = async (kind: LetterFormKind) => {
+    const result = checkLetterFormAnswer(kind, formChallenge.target.kind);
+    setFeedback(t(result.feedbackKey));
+    if (canPlayFeedback) {
+      void playFeedbackAudio(result.feedbackKey);
+    }
+
+    if (result.correct) {
+      await practiceLetter(letter.id);
+    }
+  };
+
   const markComplete = async () => {
     await completeLetter(letter.id);
     setCompletedSteps({ listen: true, say: true, trace: true, find: true });
@@ -151,13 +164,32 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
       </View>
 
       <View style={styles.formsStrip}>
-        {formItems.map(([label, form]) => (
-          <View key={label} style={styles.formChip}>
-            <Text style={styles.formLabel}>{label}</Text>
-            <Text style={styles.formLetter}>{form}</Text>
+        {formItems.map((item) => (
+          <View key={item.kind} style={styles.formChip}>
+            <Text style={styles.formLabel}>{item.label}</Text>
+            <Text style={styles.formLetter}>{item.form}</Text>
           </View>
         ))}
       </View>
+
+      <SectionPanel title="Shape challenge" caption={formChallenge.prompt} tone="plain">
+        <View style={styles.formOptionRow}>
+          {formChallenge.options.map((item) => (
+            <Pressable
+              key={item.kind}
+              accessibilityRole="button"
+              accessibilityLabel={`Choose ${item.label} form`}
+              style={({ pressed }) => [styles.formOption, pressed && styles.formOptionPressed]}
+              onPress={() => {
+                void answerForm(item.kind);
+              }}
+            >
+              <Text style={styles.formOptionLetter}>{item.form}</Text>
+              <Text style={styles.formOptionLabel}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </SectionPanel>
 
       <SectionPanel title="Learning loop" caption="A calm routine for memory: hear it, say it, draw it, find it." tone="cool">
         <View style={styles.loopRow}>
@@ -416,6 +448,40 @@ const styles = StyleSheet.create({
     lineHeight: 39,
     fontWeight: '900',
     writingDirection: 'rtl',
+  },
+  formOptionRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  formOption: {
+    minWidth: 92,
+    minHeight: 96,
+    flexGrow: 1,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceCool,
+    borderWidth: 1,
+    borderColor: '#C9DED6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.sm,
+    gap: spacing.xs,
+  },
+  formOptionPressed: {
+    opacity: 0.78,
+    transform: [{ scale: 0.98 }],
+  },
+  formOptionLetter: {
+    color: colors.primaryDark,
+    fontSize: 36,
+    lineHeight: 44,
+    fontWeight: '900',
+    writingDirection: 'rtl',
+  },
+  formOptionLabel: {
+    ...typography.caption,
+    color: colors.muted,
+    textAlign: 'center',
   },
   infoGrid: {
     flexDirection: 'row',
