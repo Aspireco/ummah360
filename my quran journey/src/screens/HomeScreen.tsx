@@ -28,7 +28,7 @@ export const HomeScreen = ({ navigation }: Props) => {
     }
 
     if (item.kind === 'quran-readiness') {
-      navigation.navigate('Surahs');
+      navigation.navigate('QuranReadiness');
       return;
     }
 
@@ -170,7 +170,7 @@ export const HomeScreen = ({ navigation }: Props) => {
           subtitle={t('surahPlaceholder')}
           symbol={arabicLetters[11].arabic}
           accent={colors.surfaceSoft}
-          onPress={() => navigation.navigate('Surahs')}
+          onPress={() => navigation.navigate('QuranReadiness')}
         />
         <ModuleTile
           title={t('games')}

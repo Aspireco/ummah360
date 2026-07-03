@@ -22,6 +22,11 @@ export const DailySessionScreen = ({ navigation }: Props) => {
       return;
     }
 
+    if (step.destination.routeName === 'QuranReadiness') {
+      navigation.navigate('QuranReadiness');
+      return;
+    }
+
     if (step.destination.routeName === 'Surahs') {
       navigation.navigate('Surahs');
       return;

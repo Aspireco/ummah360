@@ -21,6 +21,9 @@ import {
   createMemorizationSession,
 } from '@/services/memorizationService';
 import {
+  createQuranReadinessSession,
+} from '@/services/quranReadinessService';
+import {
   createHarakatLessonPlan,
 } from '@/services/harakatLessonService';
 import {
@@ -53,6 +56,7 @@ import {
   recordDailySessionCompleted,
   recordHarakahPractice,
   recordMemorizationPractice,
+  recordQuranReadinessPractice,
   recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
@@ -184,7 +188,7 @@ const testDailySessionService = () => {
   assert(firstStep.status === 'current', 'First session step should start as current.');
   assert(firstStep.destination.routeName === 'LetterLesson', 'Arabic session step should route to letter lesson.');
   assert(quranStep.kind === 'quran-readiness', 'Second session step should be Quran readiness.');
-  assert(quranStep.destination.routeName === 'Surahs', 'Quran readiness should route to supervised surah practice.');
+  assert(quranStep.destination.routeName === 'QuranReadiness', 'Quran readiness should route to dedicated adab practice.');
   assert(
     quranStep.respectNote?.includes('verified') ?? false,
     'Quran readiness step should explain verified content safeguards.',
@@ -241,6 +245,34 @@ const testMemorizationService = () => {
   assert(recorded.surahMemorization[112]?.parentChecks === 1, 'Memorization practice should persist parent checks.');
   assert(recorded.surahMemorization[112]?.teacherReviewRequired, 'Memorization practice should keep teacher review required.');
   assert(recorded.surahReview[112]?.dueDate === '2026-01-08', 'Memorization practice should schedule Quran revision.');
+};
+
+const testQuranReadinessService = () => {
+  const session = createQuranReadinessSession(createDefaultProgress());
+  const recorded = recordQuranReadinessPractice(createDefaultProgress(), {
+    listened: true,
+    repeated: true,
+    parentChecked: true,
+  }, new Date('2026-01-09T08:00:00Z'));
+
+  assert(session.sacredTextHidden, 'Quran readiness should hide sacred text until release verification is complete.');
+  assert(session.teacherReviewRequired, 'Quran readiness should require qualified teacher review.');
+  assert(session.rewardTone === 'respectful', 'Quran readiness rewards should stay respectful.');
+  assert(
+    session.steps.map((step) => step.id).join(',') === 'adab,listen,repeat,parent-check',
+    'Quran readiness should guide adab, listening, repeating, and parent check.',
+  );
+  assert(
+    session.steps.every((step) => !step.guidance.toLowerCase().includes('ayah text')),
+    'Quran readiness guidance should not include unverified Quran text.',
+  );
+  assert(recorded.quranReadiness.sessions === 1, 'Readiness practice should persist session count.');
+  assert(recorded.quranReadiness.listenedCount === 1, 'Readiness practice should persist listening count.');
+  assert(recorded.quranReadiness.repeatedCount === 1, 'Readiness practice should persist repeat count.');
+  assert(recorded.quranReadiness.parentChecks === 1, 'Readiness practice should persist parent checks.');
+  assert(recorded.quranReadiness.lastPracticedDate === '2026-01-09', 'Readiness practice should persist practice date.');
+  assert(recorded.quranReadiness.teacherReviewRequired, 'Readiness practice should keep teacher review required.');
+  assert(Object.keys(recorded.surahsPracticed).length === 0, 'Readiness practice should not count as surah memorization.');
 };
 
 const testHarakatLessonService = () => {
@@ -764,6 +796,7 @@ const run = async () => {
   testDailySessionService();
   testRevisionService();
   testMemorizationService();
+  testQuranReadinessService();
   testHarakatLessonService();
   testRoadmapService();
   testReportService();

@@ -5,6 +5,7 @@ export type DailySessionStepStatus = 'complete' | 'current' | 'upcoming';
 
 export type DailySessionDestination =
   | { routeName: 'LetterLesson'; params: { letterId: string } }
+  | { routeName: 'QuranReadiness' }
   | { routeName: 'Surahs' }
   | { routeName: 'Progress' };
 
@@ -39,7 +40,7 @@ const toDestination = (item: DailyPlanItem): DailySessionDestination => {
   }
 
   if (item.kind === 'quran-readiness') {
-    return { routeName: 'Surahs' };
+    return { routeName: 'QuranReadiness' };
   }
 
   return { routeName: 'Progress' };

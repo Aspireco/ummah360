@@ -27,6 +27,14 @@ const defaultSettings: ProgressSettings = {
   readingSupportEnabled: false,
 };
 
+const defaultQuranReadiness = {
+  sessions: 0,
+  listenedCount: 0,
+  repeatedCount: 0,
+  parentChecks: 0,
+  teacherReviewRequired: true,
+};
+
 export const createDefaultProgress = (): ChildProgress => ({
   onboarding: {
     parentComplete: false,
@@ -39,6 +47,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   surahReview: {},
   speakingPractice: {},
   surahMemorization: {},
+  quranReadiness: defaultQuranReadiness,
   harakahPractice: {},
   dailySessionsCompleted: {},
   gamesCompleted: {},
@@ -95,6 +104,10 @@ export const loadProgress = async (
       surahReview: parsed.surahReview ?? {},
       speakingPractice: parsed.speakingPractice ?? {},
       surahMemorization: parsed.surahMemorization ?? {},
+      quranReadiness: {
+        ...defaultQuranReadiness,
+        ...(parsed.quranReadiness ?? {}),
+      },
       harakahPractice: parsed.harakahPractice ?? {},
       dailySessionsCompleted: parsed.dailySessionsCompleted ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
@@ -233,6 +246,31 @@ export const recordMemorizationPractice = (
         lastPracticedDate: todayKey,
         teacherReviewRequired: true,
       },
+    },
+    flowersEarned: progress.flowersEarned + (practice.parentChecked ? 2 : 1),
+  }, today);
+};
+
+export const recordQuranReadinessPractice = (
+  progress: ChildProgress,
+  practice: {
+    listened: boolean;
+    repeated: boolean;
+    parentChecked: boolean;
+  },
+  today = new Date(),
+): ChildProgress => {
+  const todayKey = today.toISOString().slice(0, 10);
+
+  return touchPracticeDate({
+    ...progress,
+    quranReadiness: {
+      sessions: progress.quranReadiness.sessions + 1,
+      listenedCount: progress.quranReadiness.listenedCount + (practice.listened ? 1 : 0),
+      repeatedCount: progress.quranReadiness.repeatedCount + (practice.repeated ? 1 : 0),
+      parentChecks: progress.quranReadiness.parentChecks + (practice.parentChecked ? 1 : 0),
+      lastPracticedDate: todayKey,
+      teacherReviewRequired: true,
     },
     flowersEarned: progress.flowersEarned + (practice.parentChecked ? 2 : 1),
   }, today);
@@ -397,7 +435,9 @@ export const summarizeProgress = (progress: ChildProgress): ProgressSummary => (
   harakatUnlockedCount: progress.harakatUnlocked.length,
   harakahPracticeCount: Object.values(progress.harakahPractice).reduce((sum, item) => sum + item.attempts, 0),
   memorizationSessionCount: Object.values(progress.surahMemorization).reduce((sum, item) => sum + item.sessions, 0),
-  parentCheckCount: Object.values(progress.surahMemorization).reduce((sum, item) => sum + item.parentChecks, 0),
+  quranReadinessSessionCount: progress.quranReadiness.sessions,
+  parentCheckCount: Object.values(progress.surahMemorization).reduce((sum, item) => sum + item.parentChecks, 0)
+    + progress.quranReadiness.parentChecks,
   dailySessionCount: Object.values(progress.dailySessionsCompleted).reduce((sum, count) => sum + count, 0),
   gentleStreakDays: progress.gentleStreakDays,
 });

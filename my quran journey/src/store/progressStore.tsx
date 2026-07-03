@@ -12,6 +12,7 @@ import {
   recordHarakahPractice,
   recordDailySessionCompleted,
   recordMemorizationPractice,
+  recordQuranReadinessPractice,
   recordSpeakingPractice,
   recordGameCompleted,
   resetProgress,
@@ -36,6 +37,11 @@ interface ProgressContextValue {
     surahNumber: number;
     listenedCount: number;
     repeatedCount: number;
+    parentChecked: boolean;
+  }) => Promise<void>;
+  recordQuranReadiness: (practice: {
+    listened: boolean;
+    repeated: boolean;
     parentChecked: boolean;
   }) => Promise<void>;
   completeDailySession: () => Promise<void>;
@@ -93,6 +99,7 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       completeGame: async (gameId) => persist(recordGameCompleted(progress, gameId)),
       practiceSurah: async (surahNumber) => persist(markSurahPracticed(progress, surahNumber)),
       recordMemorization: async (practice) => persist(recordMemorizationPractice(progress, practice)),
+      recordQuranReadiness: async (practice) => persist(recordQuranReadinessPractice(progress, practice)),
       completeDailySession: async () => persist(recordDailySessionCompleted(progress)),
       recordSpeaking: async (attempt) => persist(recordSpeakingPractice(progress, attempt)),
       setProfile: async (profile) => persist(updateChildProfile(progress, profile)),
