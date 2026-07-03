@@ -12,6 +12,7 @@ import {
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { getEarnedMilestoneBadges } from '@/services/rewardService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
+import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import {
   createDefaultProgress,
   applyPlacementResult,
@@ -162,6 +163,33 @@ const testRoadmapService = () => {
     'Yearly roadmap should include teacher review for Quran practice.',
   );
 };
+
+const testReportService = () => {
+  const progress = {
+    ...updateChildProfile(createDefaultProgress(), {
+      displayName: 'Amina',
+      ageBand: '7-9',
+      dailyGoalMinutes: 10,
+    }),
+    lettersLearned: ['alif', 'ba', 'ta', 'tha', 'jeem', 'ha'],
+    lettersPracticed: ['alif', 'ba', 'ta', 'tha', 'jeem', 'ha'],
+    gentleStreakDays: 4,
+    starsEarned: 8,
+    flowersEarned: 12,
+    surahsPracticed: {
+      112: 3,
+    },
+  };
+  const report = createParentProgressReport(progress);
+  const certificate = getCertificateEligibility(progress);
+
+  assert(report.childName === 'Amina', 'Parent report should use child profile name.');
+  assert(report.highlights.some((item) => item.includes('6 Arabic letters')), 'Report should summarize learned letters.');
+  assert(report.nextFocus.includes('letter forms'), 'Report should include a concrete next focus.');
+  assert(certificate.eligible, 'Six learned letters should unlock an Arabic foundation certificate.');
+  assert(certificate.title === 'Arabic Foundation Certificate', 'Certificate should have a parent-friendly title.');
+};
+
 
 const testParentGateService = () => {
   const challenge = createParentGateChallenge('amina');
@@ -318,6 +346,7 @@ const run = async () => {
   testLearningPlanService();
   testRevisionService();
   testRoadmapService();
+  testReportService();
   testParentGateService();
   testCurriculumService();
   testRewardService();

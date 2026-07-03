@@ -11,6 +11,7 @@ import { summarizeProgress } from '@/services/progressService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
+import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { UiLanguage } from '@/types/progress';
@@ -26,6 +27,8 @@ export const ParentAreaScreen = () => {
   const revisionQueue = createRevisionQueue(progress);
   const surahRevisionQueue = createSurahRevisionQueue(progress);
   const roadmap = createCurriculumRoadmap(progress);
+  const parentReport = createParentProgressReport(progress);
+  const certificate = getCertificateEligibility(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -73,6 +76,29 @@ export const ParentAreaScreen = () => {
           <SummaryTile label={t('lettersLearned')} value={summary.learnedLetterCount.toString()} />
           <SummaryTile label={t('gamesCompleted')} value={summary.gamesCompletedCount.toString()} />
           <SummaryTile label={t('stars')} value={summary.starsEarned.toString()} />
+        </View>
+      </SectionPanel>
+
+      <SectionPanel title="Parent report" caption="Plain-language summary for home or teacher check-ins." tone="plain">
+        <Text style={styles.bodyText}>{parentReport.summaryLine}</Text>
+        {parentReport.highlights.map((highlight) => (
+          <View key={highlight} style={styles.reportBullet}>
+            <Text style={styles.reportDot}>•</Text>
+            <Text style={styles.bodyText}>{highlight}</Text>
+          </View>
+        ))}
+        <View style={styles.curriculumCard}>
+          <Text style={styles.curriculumLabel}>Next focus</Text>
+          <Text style={styles.curriculumBody}>{parentReport.nextFocus}</Text>
+          <Text style={styles.sourceNote}>{parentReport.parentAction}</Text>
+        </View>
+        <View style={styles.certificateCard}>
+          <Text style={styles.curriculumLabel}>Certificate</Text>
+          <Text style={styles.curriculumTitle}>{certificate.title}</Text>
+          <Text style={styles.curriculumBody}>{certificate.reason}</Text>
+          <Text style={styles.sourceNote}>
+            {certificate.eligible ? 'Ready to celebrate respectfully with a parent.' : 'Keep practicing before printing.'}
+          </Text>
         </View>
       </SectionPanel>
 
@@ -292,6 +318,25 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     fontWeight: '800',
+  },
+  reportBullet: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'flex-start',
+  },
+  reportDot: {
+    color: colors.primary,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  certificateCard: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceSoft,
+    borderWidth: 1,
+    borderColor: '#E6D4A6',
+    padding: spacing.md,
+    gap: spacing.xs,
   },
   curriculumCard: {
     borderRadius: radii.lg,
