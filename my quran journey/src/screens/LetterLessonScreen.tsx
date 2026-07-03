@@ -17,6 +17,7 @@ import {
 } from '@/services/letterFormService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
+import { shouldUseSensoryFeedback } from '@/utils/accessibility';
 import { checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
 import { shuffle, takeRandom } from '@/utils/randomize';
 
@@ -35,7 +36,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const letter = getLetterById(route.params.letterId) ?? arabicLetters[0];
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
   const learned = progress.lettersLearned.includes(letter.id);
-  const canPlayFeedback = progress.settings.audioEnabled && !progress.settings.reduceSoundEffects;
+  const canUseSensoryFeedback = shouldUseSensoryFeedback(progress.settings);
 
   const findOptions = useMemo(
     () => shuffle([letter, ...takeRandom(arabicLetters.filter((item) => item.id !== letter.id), 3)]),
@@ -74,7 +75,9 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
     }
 
     try {
-      Vibration.vibrate(12);
+      if (canUseSensoryFeedback) {
+        Vibration.vibrate(12);
+      }
       await playLetterAudio(letter.audioKey);
       markStep('listen');
     } catch (error) {
@@ -85,7 +88,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerLetter = async (letterId: string) => {
     const result = checkLetterAnswer(letterId, letter.id);
     setFeedback(t(result.feedbackKey));
-    if (canPlayFeedback) {
+    if (canUseSensoryFeedback) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -98,7 +101,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerSound = async (name: string) => {
     const result = checkTextAnswer(name, letter.nameEnglish);
     setFeedback(t(result.feedbackKey));
-    if (canPlayFeedback) {
+    if (canUseSensoryFeedback) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -111,7 +114,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
   const answerForm = async (kind: LetterFormKind) => {
     const result = checkLetterFormAnswer(kind, formChallenge.target.kind);
     setFeedback(t(result.feedbackKey));
-    if (canPlayFeedback) {
+    if (canUseSensoryFeedback) {
       void playFeedbackAudio(result.feedbackKey);
     }
 
@@ -124,7 +127,7 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
     await completeLetter(letter.id);
     setCompletedSteps({ listen: true, say: true, trace: true, find: true });
     setFeedback(t('beautifulEffort'));
-    if (canPlayFeedback) {
+    if (canUseSensoryFeedback) {
       void playFeedbackAudio('beautifulEffort');
     }
   };
@@ -232,8 +235,8 @@ export const LetterLessonScreen = ({ navigation, route }: Props) => {
           onTraceComplete={() => {
             void practiceLetter(letter.id);
             markStep('trace');
-            Vibration.vibrate(10);
-            if (canPlayFeedback) {
+            if (canUseSensoryFeedback) {
+              Vibration.vibrate(10);
               void playFeedbackAudio('beautifulEffort');
             }
           }}

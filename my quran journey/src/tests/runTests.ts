@@ -94,7 +94,12 @@ import {
   validateParentGateAnswer,
 } from '@/services/parentGateService';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
-import { createReadableTextProps, getReadingSupportDefaults, getTextScalingDefaults } from '@/utils/accessibility';
+import {
+  createReadableTextProps,
+  getReadingSupportDefaults,
+  getTextScalingDefaults,
+  shouldUseSensoryFeedback,
+} from '@/utils/accessibility';
 import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
@@ -588,6 +593,16 @@ const testAccessibilityDefaults = () => {
   assert(supportedTextProps.style.letterSpacing === 0, 'Supported readable text should keep neutral letter spacing.');
 };
 
+const testSensoryFeedbackPolicy = () => {
+  const defaults = createDefaultProgress();
+  const reduced = updateSettings(defaults, { reduceSoundEffects: true });
+  const muted = updateSettings(defaults, { audioEnabled: false });
+
+  assert(shouldUseSensoryFeedback(defaults.settings), 'Sensory feedback should be available by default.');
+  assert(!shouldUseSensoryFeedback(reduced.settings), 'Reduced sound effects should also suppress haptics.');
+  assert(!shouldUseSensoryFeedback(muted.settings), 'Disabled audio should suppress sensory feedback.');
+};
+
 const testReminderService = () => {
   const defaultProgress = createDefaultProgress();
   const enabledProgress = updateSettings(defaultProgress, {
@@ -921,6 +936,7 @@ const run = async () => {
   testRewardService();
   testTraceValidation();
   testAccessibilityDefaults();
+  testSensoryFeedbackPolicy();
   testReminderService();
   testGameLogic();
   testContentVerification();

@@ -13,6 +13,7 @@ import { playFeedbackAudio } from '@/services/audioService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import type { GameDefinition, GameId } from '@/types/game';
+import { shouldUseSensoryFeedback } from '@/utils/accessibility';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
 
 const games: GameDefinition[] = [
@@ -28,7 +29,7 @@ export const GamesScreen = () => {
   const [activeGame, setActiveGame] = useState<GameId>('letter-pop');
   const [feedback, setFeedback] = useState('');
   const t = (key: TranslationKey) => translate(key, progress.settings.language);
-  const canPlayFeedback = progress.settings.audioEnabled && !progress.settings.reduceSoundEffects;
+  const canPlayFeedback = shouldUseSensoryFeedback(progress.settings);
 
   const answer = async (gameId: GameId, correct: boolean, feedbackKey: TranslationKey) => {
     setFeedback(t(feedbackKey));

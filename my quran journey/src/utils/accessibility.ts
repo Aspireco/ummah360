@@ -59,3 +59,6 @@ export const createReadableTextProps = (
     },
   };
 };
+
+export const shouldUseSensoryFeedback = (settings: ProgressSettings): boolean =>
+  settings.audioEnabled && !settings.reduceSoundEffects;

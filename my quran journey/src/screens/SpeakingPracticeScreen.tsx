@@ -15,6 +15,7 @@ import {
 } from '@/services/speakingPracticeService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
+import { shouldUseSensoryFeedback } from '@/utils/accessibility';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SpeakingPractice'>;
 
@@ -35,7 +36,7 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
       }),
     [route.params.targetId, route.params.targetType, targetLetter],
   );
-  const canPlayFeedback = progress.settings.audioEnabled && !progress.settings.reduceSoundEffects;
+  const canUseSensoryFeedback = shouldUseSensoryFeedback(progress.settings);
 
   const submitAttempt = async () => {
     const feedback = evaluateSpeakingAttempt({
@@ -53,7 +54,7 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
     });
     setFeedbackMessage(feedback.message);
 
-    if (canPlayFeedback) {
+    if (canUseSensoryFeedback) {
       void playFeedbackAudio(feedback.canCountForPractice ? 'beautifulEffort' : 'keepPracticing');
     }
   };
@@ -87,7 +88,9 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
           accessibilityRole="button"
           style={styles.repeatAction}
           onPress={() => {
-            Vibration.vibrate(10);
+            if (canUseSensoryFeedback) {
+              Vibration.vibrate(10);
+            }
             setRepeatedCount((count) => count + 1);
           }}
         >

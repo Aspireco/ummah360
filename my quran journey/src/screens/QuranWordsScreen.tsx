@@ -12,6 +12,7 @@ import { playFeedbackAudio } from '@/services/audioService';
 import { createPracticeWordPlan } from '@/services/practiceWordService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
+import { shouldUseSensoryFeedback } from '@/utils/accessibility';
 import { checkHarakahAnswer, checkLetterAnswer } from '@/utils/gameLogic';
 import { shuffle } from '@/utils/randomize';
 
@@ -26,7 +27,7 @@ export const QuranWordsScreen = ({ navigation }: Props) => {
   const targetLetter = plan.missingLetters[0] ?? getLetterById(word.targetLetterIds[0]) ?? arabicLetters[0];
   const targetHarakah = harakat[0];
   const harakahOptions = useMemo(() => shuffle(harakat.slice(0, 4)), []);
-  const canPlayFeedback = progress.settings.audioEnabled && !progress.settings.reduceSoundEffects;
+  const canPlayFeedback = shouldUseSensoryFeedback(progress.settings);
 
   const answerLetter = async (letterId: string) => {
     const result = checkLetterAnswer(letterId, targetLetter.id);
