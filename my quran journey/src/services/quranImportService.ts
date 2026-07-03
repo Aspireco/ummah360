@@ -156,6 +156,11 @@ export const validateQuranContentBundle = (
       blockers.push(`Surah ${surah.surahNumber}: surah source metadata must match the bundle source.`);
     }
 
+    const hasContiguousAyahNumbers = surah.ayahs.every((ayah, index) => ayah.ayahNumber === index + 1);
+    if (!hasContiguousAyahNumbers) {
+      blockers.push(`Surah ${surah.surahNumber}: ayah numbers must be contiguous from 1.`);
+    }
+
     surah.ayahs.forEach((ayah) => {
       const expectedAudioKey = `surahs/${surah.surahNumber}/${ayah.ayahNumber.toString().padStart(3, '0')}`;
 

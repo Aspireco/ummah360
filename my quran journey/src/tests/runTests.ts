@@ -899,6 +899,30 @@ const testQuranImportRejectsMismatchedSourceMetadata = () => {
   );
 };
 
+const testQuranImportRejectsSkippedAyahNumbers = () => {
+  const bundle = createReviewedMockBundle();
+  bundle.surahs[0].ayahs.push({
+    ayahNumber: 3,
+    arabicText: 'verified arabic sample 3',
+    translation: 'verified translation sample 3',
+    transliteration: 'verified transliteration sample 3',
+    audioKey: 'surahs/112/003',
+    verifiedSource: {
+      sourceName: 'Reviewed Mushaf source',
+      sourceReference: 'Internal source package 2026-01',
+    },
+    reviewStatus: 'verified' as const,
+  });
+
+  const result = validateQuranContentBundle(bundle);
+
+  assert(!result.readyForRelease, 'Quran import should reject skipped ayah numbers.');
+  assert(
+    result.blockers.some((blocker) => blocker.includes('ayah numbers must be contiguous from 1')),
+    'Quran import should explain the expected ayah numbering sequence.',
+  );
+};
+
 const testQuranImportRequirements = () => {
   const requirements = getQuranImportRequirements();
 
@@ -1110,6 +1134,7 @@ const run = async () => {
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRejectsMismatchedAudioKey();
   testQuranImportRejectsMismatchedSourceMetadata();
+  testQuranImportRejectsSkippedAyahNumbers();
   testQuranImportRequirements();
   testQuranImportReportFormatting();
   testAnalyticsRequiresParentOptIn();
