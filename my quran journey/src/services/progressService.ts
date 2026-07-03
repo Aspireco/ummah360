@@ -365,6 +365,10 @@ export const recordSpeakingPractice = (
   const key = getSpeakingPracticeKey(attempt.targetType, attempt.targetId);
   const current = progress.speakingPractice[key];
 
+  if (!attempt.feedback.canCountForPractice) {
+    return progress;
+  }
+
   return touchPracticeDate({
     ...progress,
     speakingPractice: {

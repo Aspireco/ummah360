@@ -542,6 +542,11 @@ const testSpeakingPracticeService = () => {
     repeatedCount: 2,
     selfRating: 'easy',
   });
+  const rejectedProgress = recordSpeakingPractice(createDefaultProgress(), {
+    targetType: 'letter',
+    targetId: 'ba',
+    feedback: earlyFeedback,
+  }, new Date('2026-01-04T08:00:00Z'));
   const progress = recordSpeakingPractice(createDefaultProgress(), {
     targetType: 'letter',
     targetId: 'ba',
@@ -553,6 +558,9 @@ const testSpeakingPracticeService = () => {
   assert(!earlyFeedback.canCountForPractice, 'Speaking attempt should not count before listening.');
   assert(carefulFeedback.canCountForPractice, 'Careful listen-repeat attempt should count for practice.');
   assert(quranFeedback.teacherReviewRecommended, 'Quran speaking feedback should recommend teacher review.');
+  assert(Object.keys(rejectedProgress.speakingPractice).length === 0, 'Uncountable speaking practice should not create progress.');
+  assert(rejectedProgress.flowersEarned === 0, 'Uncountable speaking practice should not award flowers.');
+  assert(rejectedProgress.lastPracticeDate === undefined, 'Uncountable speaking practice should not update daily practice date.');
   assert(progress.speakingPractice['letter:ba']?.attempts === 1, 'Speaking practice should persist attempt count.');
   assert(progress.speakingPractice['letter:ba']?.lastPracticedDate === '2026-01-04', 'Speaking practice should persist practice date.');
 };

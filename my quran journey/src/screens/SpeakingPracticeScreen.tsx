@@ -36,26 +36,39 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
       }),
     [route.params.targetId, route.params.targetType, targetLetter],
   );
+  const currentFeedback = useMemo(
+    () =>
+      evaluateSpeakingAttempt({
+        targetType: prompt.targetType,
+        targetId: prompt.targetId,
+        listenedCount,
+        repeatedCount,
+        selfRating,
+      }),
+    [listenedCount, prompt.targetId, prompt.targetType, repeatedCount, selfRating],
+  );
   const canUseSensoryFeedback = shouldUseSensoryFeedback(progress.settings);
 
   const submitAttempt = async () => {
-    const feedback = evaluateSpeakingAttempt({
-      targetType: prompt.targetType,
-      targetId: prompt.targetId,
-      listenedCount,
-      repeatedCount,
-      selfRating,
-    });
+    if (!currentFeedback.canCountForPractice) {
+      setFeedbackMessage(currentFeedback.message);
+
+      if (canUseSensoryFeedback) {
+        void playFeedbackAudio('keepPracticing');
+      }
+
+      return;
+    }
 
     await recordSpeaking({
       targetType: prompt.targetType,
       targetId: prompt.targetId,
-      feedback,
+      feedback: currentFeedback,
     });
-    setFeedbackMessage(feedback.message);
+    setFeedbackMessage(currentFeedback.message);
 
     if (canUseSensoryFeedback) {
-      void playFeedbackAudio(feedback.canCountForPractice ? 'beautifulEffort' : 'keepPracticing');
+      void playFeedbackAudio('beautifulEffort');
     }
   };
 
@@ -75,7 +88,10 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
             label="Play sound"
             audioKey={prompt.audioKey}
             kind="letter"
-            onPlayed={() => setListenedCount((count) => count + 1)}
+            onPlayed={() => {
+              setFeedbackMessage('');
+              setListenedCount((count) => count + 1);
+            }}
           />
         ) : (
           <Text style={styles.bodyText}>Certified Quran audio is not loaded in this MVP. Practice only with a parent or teacher.</Text>
@@ -91,6 +107,7 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
             if (canUseSensoryFeedback) {
               Vibration.vibrate(10);
             }
+            setFeedbackMessage('');
             setRepeatedCount((count) => count + 1);
           }}
         >
@@ -106,7 +123,10 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
               key={rating}
               accessibilityRole="button"
               style={[styles.ratingButton, selfRating === rating && styles.ratingButtonActive]}
-              onPress={() => setSelfRating(rating)}
+              onPress={() => {
+                setFeedbackMessage('');
+                setSelfRating(rating);
+              }}
             >
               <Text style={[styles.ratingText, selfRating === rating && styles.ratingTextActive]}>{rating}</Text>
             </Pressable>
