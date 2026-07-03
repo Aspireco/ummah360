@@ -84,6 +84,7 @@ export const ParentAreaScreen = () => {
           <SummaryTile label={t('stars')} value={summary.starsEarned.toString()} />
           <SummaryTile label="Daily paths" value={summary.dailySessionCount.toString()} />
           <SummaryTile label="Harakat practice" value={summary.harakahPracticeCount.toString()} />
+          <SummaryTile label="Quran readiness" value={summary.quranReadinessSessionCount.toString()} />
           <SummaryTile label="Memorization" value={summary.memorizationSessionCount.toString()} />
           <SummaryTile label="Parent checks" value={summary.parentCheckCount.toString()} />
           <SummaryTile label="Speaking attempts" value={Object.values(progress.speakingPractice).reduce((sum, item) => sum + item.attempts, 0).toString()} />

@@ -351,6 +351,14 @@ const testReportService = () => {
         teacherReviewRequired: true,
       },
     },
+    quranReadiness: {
+      sessions: 3,
+      listenedCount: 3,
+      repeatedCount: 2,
+      parentChecks: 2,
+      lastPracticedDate: '2026-01-02',
+      teacherReviewRequired: true,
+    },
     surahsPracticed: {
       112: 3,
     },
@@ -362,11 +370,13 @@ const testReportService = () => {
   assert(report.childName === 'Amina', 'Parent report should use child profile name.');
   assert(report.highlights.some((item) => item.includes('6 Arabic letters')), 'Report should summarize learned letters.');
   assert(report.highlights.some((item) => item.includes('3 harakat')), 'Report should summarize harakat practice.');
+  assert(report.highlights.some((item) => item.includes('3 Quran readiness')), 'Report should summarize Quran readiness sessions separately.');
   assert(report.highlights.some((item) => item.includes('2 supervised memorization')), 'Report should summarize supervised memorization.');
   assert(summary.dailySessionCount === 2, 'Progress summary should count completed daily sessions.');
   assert(summary.harakahPracticeCount === 3, 'Progress summary should count harakah practice attempts.');
+  assert(summary.quranReadinessSessionCount === 3, 'Progress summary should count Quran readiness sessions.');
   assert(summary.memorizationSessionCount === 2, 'Progress summary should count memorization sessions.');
-  assert(summary.parentCheckCount === 1, 'Progress summary should count parent memorization checks.');
+  assert(summary.parentCheckCount === 3, 'Progress summary should count parent checks across Quran readiness and memorization.');
   assert(report.nextFocus.includes('letter forms'), 'Report should include a concrete next focus.');
   assert(certificate.eligible, 'Six learned letters should unlock an Arabic foundation certificate.');
   assert(certificate.title === 'Arabic Foundation Certificate', 'Certificate should have a parent-friendly title.');
@@ -457,8 +467,13 @@ const testRewardService = () => {
     ...createDefaultProgress(),
     lettersLearned: ['alif', 'ba', 'ta', 'tha', 'jeem'],
     gentleStreakDays: 3,
-    surahsPracticed: {
-      112: 2,
+    quranReadiness: {
+      sessions: 1,
+      listenedCount: 1,
+      repeatedCount: 1,
+      parentChecks: 1,
+      lastPracticedDate: '2026-01-04',
+      teacherReviewRequired: true,
     },
   };
   const badges = getEarnedMilestoneBadges(progress);

@@ -39,7 +39,7 @@ export const getEarnedMilestoneBadges = (progress: ChildProgress): MilestoneBadg
     }
 
     if (badge.id === 'quran-readiness-care') {
-      return Object.values(progress.surahsPracticed).some((count) => count > 0);
+      return progress.quranReadiness.sessions > 0;
     }
 
     return false;
