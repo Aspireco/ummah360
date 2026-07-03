@@ -7,6 +7,7 @@ export interface ProgressSettings {
   audioEnabled: boolean;
   transliterationEnabled: boolean;
   reduceSoundEffects: boolean;
+  analyticsEnabled: boolean;
 }
 
 export interface ChildProfile {

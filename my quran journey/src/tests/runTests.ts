@@ -24,6 +24,10 @@ import {
   type QuranContentBundle,
 } from '@/services/quranImportService';
 import {
+  createSafeAnalyticsEvent,
+  getAnalyticsConsentSummary,
+} from '@/services/analyticsService';
+import {
   createDefaultProgress,
   applyPlacementResult,
   completeChildOnboarding,
@@ -35,6 +39,7 @@ import {
   recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
+  updateSettings,
   updateChildProfile,
   type StorageAdapter,
 } from '@/services/progressService';
@@ -478,6 +483,58 @@ const testQuranImportRequirements = () => {
   );
 };
 
+const testAnalyticsRequiresParentOptIn = () => {
+  const progress = createDefaultProgress();
+  const event = createSafeAnalyticsEvent(progress, {
+    name: 'lesson_completed',
+    area: 'arabic',
+    targetId: 'ba',
+  }, new Date('2026-01-06T08:00:00Z'));
+  const consent = getAnalyticsConsentSummary(progress.settings);
+
+  assert(progress.settings.analyticsEnabled === false, 'Analytics should be disabled by default for child privacy.');
+  assert(event === null, 'Analytics event should not be created before parent opt-in.');
+  assert(!consent.enabled, 'Consent summary should report analytics as disabled.');
+};
+
+const testAnalyticsStripsUnsafeChildPayload = () => {
+  const progress = updateSettings(
+    updateChildProfile(createDefaultProgress(), {
+      displayName: 'Amina',
+      ageBand: '7-9',
+      dailyGoalMinutes: 8,
+    }),
+    { analyticsEnabled: true },
+  );
+  const event = createSafeAnalyticsEvent(progress, {
+    name: 'speaking_practice_recorded',
+    area: 'quran',
+    targetId: 'surah-112',
+    metadata: {
+      durationSeconds: 22,
+      counted: true,
+      displayName: 'Amina',
+      quranText: 'do not collect',
+      ayahText: 'do not collect',
+      translation: 'do not collect',
+      transliteration: 'do not collect',
+      recordingUri: 'file:///child-recording.m4a',
+    },
+  }, new Date('2026-01-06T08:00:00Z'));
+
+  assert(event !== null, 'Analytics event should be created after parent opt-in.');
+  assert(event?.timestamp === '2026-01-06T08:00:00.000Z', 'Analytics event should use supplied timestamp.');
+  assert(event?.ageBand === '7-9', 'Analytics event should include age band, not child name.');
+  assert(event?.metadata.durationSeconds === 22, 'Analytics event should preserve safe numeric metadata.');
+  assert(event?.metadata.counted === true, 'Analytics event should preserve safe boolean metadata.');
+  assert(!('displayName' in (event?.metadata ?? {})), 'Analytics metadata should strip child names.');
+  assert(!('quranText' in (event?.metadata ?? {})), 'Analytics metadata should strip Quran text.');
+  assert(!('ayahText' in (event?.metadata ?? {})), 'Analytics metadata should strip ayah text.');
+  assert(!('translation' in (event?.metadata ?? {})), 'Analytics metadata should strip translations.');
+  assert(!('transliteration' in (event?.metadata ?? {})), 'Analytics metadata should strip transliteration.');
+  assert(!('recordingUri' in (event?.metadata ?? {})), 'Analytics metadata should strip recording references.');
+};
+
 const testLearningAudioAssets = () => {
   const audioKeys = [
     ...arabicLetters.map((letter) => letter.audioKey),
@@ -514,6 +571,8 @@ const run = async () => {
   testQuranImportRejectsIncompleteBundle();
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRequirements();
+  testAnalyticsRequiresParentOptIn();
+  testAnalyticsStripsUnsafeChildPayload();
   testLearningAudioAssets();
   console.log('All Quran Garden tests passed.');
 };

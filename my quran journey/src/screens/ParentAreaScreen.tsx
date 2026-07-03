@@ -5,6 +5,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { VerificationBadge } from '@/components/VerificationBadge';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import { translate } from '@/i18n';
+import { getAnalyticsConsentSummary } from '@/services/analyticsService';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
@@ -31,6 +32,7 @@ export const ParentAreaScreen = () => {
   const parentReport = createParentProgressReport(progress);
   const certificate = getCertificateEligibility(progress);
   const quranImportRequirements = getQuranImportRequirements();
+  const analyticsConsent = getAnalyticsConsentSummary(progress.settings);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -208,6 +210,12 @@ export const ParentAreaScreen = () => {
           value={progress.settings.reduceSoundEffects}
           onValueChange={(value) => setSettings({ reduceSoundEffects: value })}
         />
+        <SettingSwitch
+          label={analyticsConsent.label}
+          value={progress.settings.analyticsEnabled}
+          onValueChange={(value) => setSettings({ analyticsEnabled: value })}
+        />
+        <Text style={styles.sourceNote}>{analyticsConsent.description}</Text>
       </SectionPanel>
 
       <SectionPanel title={t('contentVerification')} caption={t('aboutSources')} tone="plain">
