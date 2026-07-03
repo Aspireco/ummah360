@@ -9,7 +9,8 @@ export const isVerified = (verification: ContentVerification): boolean =>
 export const isAyahVerified = (ayah: AyahContent): boolean =>
   ayah.reviewStatus === 'verified' &&
   ayah.arabicText.trim().length > 0 &&
-  ayah.verifiedSource.sourceName.trim().length > 0;
+  ayah.verifiedSource.sourceName.trim().length > 0 &&
+  Boolean(ayah.verifiedSource.sourceReference?.trim());
 
 export const canDisplayAyahAsFinal = (ayah: AyahContent): boolean => isAyahVerified(ayah);
 

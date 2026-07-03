@@ -6,6 +6,7 @@ import { arabicLetters, getLetterById, harakat } from '@/data/arabicLetters';
 import { practiceWords } from '@/data/practiceWords';
 import { placeholderSurahs } from '@/data/surahs.placeholder';
 import {
+  canDisplayAyahAsFinal,
   canPublishQuranContent,
   isVerified,
 } from '@/services/contentVerificationService';
@@ -840,8 +841,21 @@ const testContentVerification = () => {
   };
   const placeholderChecklist = createQuranReleaseChecklist(placeholder);
   const verifiedChecklist = createQuranReleaseChecklist(verifiedSurah);
+  const incompleteSourceAyah = {
+    ayahNumber: 1,
+    arabicText: 'verified arabic text',
+    translation: 'verified translation',
+    transliteration: 'verified transliteration',
+    audioKey: 'surahs/112/001',
+    verifiedSource: {
+      sourceName: 'Reviewed Mushaf source',
+      sourceReference: '',
+    },
+    reviewStatus: 'verified' as const,
+  };
 
   assert(!isVerified(placeholder.verification), 'Placeholder verification should not be treated as verified.');
+  assert(!canDisplayAyahAsFinal(incompleteSourceAyah), 'Ayah display should require source reference metadata.');
   assert(!canPublishQuranContent(placeholder), 'Placeholder Quran content should be blocked from production use.');
   assert(!placeholderChecklist.canRelease, 'Placeholder Quran content should fail release checklist.');
   assert(
