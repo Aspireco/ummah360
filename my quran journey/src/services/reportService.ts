@@ -30,8 +30,11 @@ export const createParentProgressReport = (progress: ChildProgress): ParentProgr
     highlights: [
       `${summary.learnedLetterCount} Arabic letters learned`,
       `${summary.practicedLetterCount} letters practiced`,
+      `${summary.harakahPracticeCount} harakat practice attempts`,
       `${summary.gentleStreakDays} gentle practice days`,
       `${summary.surahsPracticedCount} Quran readiness items practiced`,
+      `${summary.memorizationSessionCount} supervised memorization sessions`,
+      `${summary.parentCheckCount} parent memorization checks`,
     ],
     nextFocus,
     parentAction: remainingLetters > 0

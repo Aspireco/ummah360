@@ -395,5 +395,9 @@ export const summarizeProgress = (progress: ChildProgress): ProgressSummary => (
   starsEarned: progress.starsEarned,
   surahsPracticedCount: Object.keys(progress.surahsPracticed).length,
   harakatUnlockedCount: progress.harakatUnlocked.length,
+  harakahPracticeCount: Object.values(progress.harakahPractice).reduce((sum, item) => sum + item.attempts, 0),
+  memorizationSessionCount: Object.values(progress.surahMemorization).reduce((sum, item) => sum + item.sessions, 0),
+  parentCheckCount: Object.values(progress.surahMemorization).reduce((sum, item) => sum + item.parentChecks, 0),
+  dailySessionCount: Object.values(progress.dailySessionsCompleted).reduce((sum, count) => sum + count, 0),
   gentleStreakDays: progress.gentleStreakDays,
 });

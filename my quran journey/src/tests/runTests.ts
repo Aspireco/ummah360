@@ -56,6 +56,7 @@ import {
   recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
+  summarizeProgress,
   updateSettings,
   updateChildProfile,
   type StorageAdapter,
@@ -299,15 +300,41 @@ const testReportService = () => {
     gentleStreakDays: 4,
     starsEarned: 8,
     flowersEarned: 12,
+    dailySessionsCompleted: {
+      '2026-01-01': 2,
+    },
+    harakahPractice: {
+      fatha: {
+        attempts: 3,
+        lastPracticedDate: '2026-01-01',
+      },
+    },
+    surahMemorization: {
+      112: {
+        sessions: 2,
+        listenedCount: 4,
+        repeatedCount: 4,
+        parentChecks: 1,
+        lastPracticedDate: '2026-01-01',
+        teacherReviewRequired: true,
+      },
+    },
     surahsPracticed: {
       112: 3,
     },
   };
   const report = createParentProgressReport(progress);
+  const summary = summarizeProgress(progress);
   const certificate = getCertificateEligibility(progress);
 
   assert(report.childName === 'Amina', 'Parent report should use child profile name.');
   assert(report.highlights.some((item) => item.includes('6 Arabic letters')), 'Report should summarize learned letters.');
+  assert(report.highlights.some((item) => item.includes('3 harakat')), 'Report should summarize harakat practice.');
+  assert(report.highlights.some((item) => item.includes('2 supervised memorization')), 'Report should summarize supervised memorization.');
+  assert(summary.dailySessionCount === 2, 'Progress summary should count completed daily sessions.');
+  assert(summary.harakahPracticeCount === 3, 'Progress summary should count harakah practice attempts.');
+  assert(summary.memorizationSessionCount === 2, 'Progress summary should count memorization sessions.');
+  assert(summary.parentCheckCount === 1, 'Progress summary should count parent memorization checks.');
   assert(report.nextFocus.includes('letter forms'), 'Report should include a concrete next focus.');
   assert(certificate.eligible, 'Six learned letters should unlock an Arabic foundation certificate.');
   assert(certificate.title === 'Arabic Foundation Certificate', 'Certificate should have a parent-friendly title.');

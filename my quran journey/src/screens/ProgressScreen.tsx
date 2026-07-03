@@ -21,6 +21,10 @@ export const ProgressScreen = () => {
     [t('gamesCompleted'), summary.gamesCompletedCount.toString()],
     [t('surahsPracticed'), summary.surahsPracticedCount.toString()],
     [t('harakatUnlocked'), summary.harakatUnlockedCount.toString()],
+    ['Harakat practice', summary.harakahPracticeCount.toString()],
+    ['Memorization sessions', summary.memorizationSessionCount.toString()],
+    ['Parent checks', summary.parentCheckCount.toString()],
+    ['Daily paths', summary.dailySessionCount.toString()],
     [t('gentleStreak'), summary.gentleStreakDays.toString()],
   ];
 

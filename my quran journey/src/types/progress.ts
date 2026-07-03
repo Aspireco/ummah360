@@ -83,5 +83,9 @@ export interface ProgressSummary {
   starsEarned: number;
   surahsPracticedCount: number;
   harakatUnlockedCount: number;
+  harakahPracticeCount: number;
+  memorizationSessionCount: number;
+  parentCheckCount: number;
+  dailySessionCount: number;
   gentleStreakDays: number;
 }
