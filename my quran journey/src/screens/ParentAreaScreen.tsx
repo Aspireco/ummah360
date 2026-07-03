@@ -8,6 +8,7 @@ import { translate } from '@/i18n';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import { createParentGateChallenge, validateParentGateAnswer } from '@/services/parentGateService';
 import { summarizeProgress } from '@/services/progressService';
+import { getQuranImportRequirements } from '@/services/quranImportService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
 import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
@@ -29,6 +30,7 @@ export const ParentAreaScreen = () => {
   const roadmap = createCurriculumRoadmap(progress);
   const parentReport = createParentProgressReport(progress);
   const certificate = getCertificateEligibility(progress);
+  const quranImportRequirements = getQuranImportRequirements();
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -209,6 +211,21 @@ export const ParentAreaScreen = () => {
       </SectionPanel>
 
       <SectionPanel title={t('contentVerification')} caption={t('aboutSources')} tone="plain">
+        <View style={styles.importGate}>
+          <Text style={styles.curriculumLabel}>Production import gate</Text>
+          <Text style={styles.curriculumBody}>
+            Quran text, translations, and recitation stay blocked until these release checks are complete.
+          </Text>
+          {quranImportRequirements.map((requirement) => (
+            <View key={requirement.id} style={styles.requirementRow}>
+              <Text style={styles.requirementStatus}>{requirement.required ? 'Required' : 'Optional'}</Text>
+              <View style={styles.requirementCopy}>
+                <Text style={styles.bodyText}>{requirement.label}</Text>
+                <Text style={styles.sourceNote}>{requirement.description}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
         {placeholderSurahs.map((surah) => (
           <View key={surah.surahNumber} style={styles.verificationRow}>
             <View style={styles.verificationCopy}>
@@ -482,6 +499,33 @@ const styles = StyleSheet.create({
   },
   verificationCopy: {
     flex: 1,
+  },
+  importGate: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceSoft,
+    borderWidth: 1,
+    borderColor: '#E6D4A6',
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  requirementRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'flex-start',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.sm,
+  },
+  requirementStatus: {
+    minWidth: 72,
+    color: colors.primary,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '900',
+  },
+  requirementCopy: {
+    flex: 1,
+    gap: 2,
   },
   surahArabic: {
     color: colors.primaryDark,

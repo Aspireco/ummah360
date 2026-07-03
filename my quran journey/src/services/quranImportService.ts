@@ -1,0 +1,173 @@
+import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
+import type { SurahContent } from '@/types/surah';
+
+export type QuranReviewerRole = 'quran_teacher' | 'scholar' | 'curriculum_reviewer';
+
+export interface QuranContentSource {
+  sourceName: string;
+  sourceReference: string;
+  checksum: string;
+  licenseNote: string;
+  sourceUrl?: string;
+}
+
+export interface QuranContentReviewer {
+  name: string;
+  role: QuranReviewerRole;
+  reviewedDate: string;
+}
+
+export interface QuranContentBundle {
+  source: QuranContentSource;
+  reviewers: QuranContentReviewer[];
+  surahs: SurahContent[];
+  audioLicenseNote: string;
+}
+
+export interface QuranImportRequirement {
+  id: string;
+  label: string;
+  description: string;
+  required: boolean;
+}
+
+export interface QuranImportValidationResult {
+  readyForRelease: boolean;
+  blockers: string[];
+  warnings: string[];
+  surahCount: number;
+  ayahCount: number;
+  qualifiedReviewerCount: number;
+}
+
+export interface QuranReviewManifest {
+  readyForRelease: boolean;
+  source: QuranContentSource;
+  reviewerNames: string[];
+  qualifiedReviewerCount: number;
+  surahCount: number;
+  ayahCount: number;
+  blockers: string[];
+  warnings: string[];
+}
+
+const qualifiedReviewerRoles: QuranReviewerRole[] = ['quran_teacher', 'scholar'];
+
+const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
+
+const isQualifiedReviewer = (reviewer: QuranContentReviewer): boolean =>
+  qualifiedReviewerRoles.includes(reviewer.role) &&
+  hasText(reviewer.name) &&
+  hasText(reviewer.reviewedDate);
+
+export const getQuranImportRequirements = (): QuranImportRequirement[] => [
+  {
+    id: 'verified-source',
+    label: 'Verified Mushaf source',
+    description: 'Import Quran text only from an approved source package with source name and reference.',
+    required: true,
+  },
+  {
+    id: 'source-checksum',
+    label: 'Source checksum',
+    description: 'Store a checksum for the exact imported source package so releases can be audited.',
+    required: true,
+  },
+  {
+    id: 'qualified-reviewer',
+    label: 'Qualified Quran reviewer',
+    description: 'Require review metadata from at least one qualified Quran teacher or scholar.',
+    required: true,
+  },
+  {
+    id: 'ayah-review',
+    label: 'Ayah-level verification',
+    description: 'Every ayah must carry verified source metadata and a verified review status.',
+    required: true,
+  },
+  {
+    id: 'audio-license',
+    label: 'Certified recitation audio license',
+    description: 'Production Quran lessons need licensed, accurate recitation audio references.',
+    required: true,
+  },
+];
+
+export const validateQuranContentBundle = (
+  bundle: QuranContentBundle,
+): QuranImportValidationResult => {
+  const blockers: string[] = [];
+  const warnings: string[] = [];
+  const qualifiedReviewerCount = bundle.reviewers.filter(isQualifiedReviewer).length;
+  const ayahCount = bundle.surahs.reduce((sum, surah) => sum + surah.ayahs.length, 0);
+
+  if (!hasText(bundle.source.sourceName)) {
+    blockers.push('Verified Mushaf source name is required.');
+  }
+
+  if (!hasText(bundle.source.sourceReference)) {
+    blockers.push('Verified Mushaf source reference is required.');
+  }
+
+  if (!hasText(bundle.source.checksum)) {
+    blockers.push('Bundle source checksum is required.');
+  }
+
+  if (!hasText(bundle.source.licenseNote)) {
+    blockers.push('Quran text source license note is required.');
+  }
+
+  if (qualifiedReviewerCount === 0) {
+    blockers.push('At least one qualified Quran reviewer is required.');
+  }
+
+  if (bundle.reviewers.some((reviewer) => !hasText(reviewer.name) || !hasText(reviewer.reviewedDate))) {
+    blockers.push('Every reviewer entry must include name and review date.');
+  }
+
+  if (!hasText(bundle.audioLicenseNote)) {
+    blockers.push('Certified recitation audio license is required.');
+  }
+
+  if (bundle.surahs.length === 0) {
+    blockers.push('At least one surah must be included in the import bundle.');
+  }
+
+  bundle.surahs.forEach((surah) => {
+    const checklist = createQuranReleaseChecklist(surah);
+
+    checklist.blockers.forEach((blocker) => {
+      blockers.push(`Surah ${surah.surahNumber}: ${blocker}`);
+    });
+
+    checklist.warnings.forEach((warning) => {
+      warnings.push(`Surah ${surah.surahNumber}: ${warning}`);
+    });
+  });
+
+  const uniqueBlockers = Array.from(new Set(blockers));
+
+  return {
+    readyForRelease: uniqueBlockers.length === 0,
+    blockers: uniqueBlockers,
+    warnings: Array.from(new Set(warnings)),
+    surahCount: bundle.surahs.length,
+    ayahCount,
+    qualifiedReviewerCount,
+  };
+};
+
+export const createReviewManifestFromBundle = (bundle: QuranContentBundle): QuranReviewManifest => {
+  const validation = validateQuranContentBundle(bundle);
+
+  return {
+    readyForRelease: validation.readyForRelease,
+    source: bundle.source,
+    reviewerNames: bundle.reviewers.map((reviewer) => reviewer.name).filter(hasText),
+    qualifiedReviewerCount: validation.qualifiedReviewerCount,
+    surahCount: validation.surahCount,
+    ayahCount: validation.ayahCount,
+    blockers: validation.blockers,
+    warnings: validation.warnings,
+  };
+};
