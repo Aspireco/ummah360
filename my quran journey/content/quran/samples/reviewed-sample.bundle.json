@@ -2,7 +2,7 @@
   "source": {
     "sourceName": "Reviewed sample source",
     "sourceReference": "Internal validation fixture 2026-01",
-    "checksum": "sha256:sample-reviewed-bundle",
+    "checksum": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "licenseNote": "Sample fixture only. Not Quran text."
   },
   "reviewers": [

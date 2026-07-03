@@ -792,7 +792,7 @@ const createReviewedMockBundle = (): QuranContentBundle => ({
   source: {
     sourceName: 'Reviewed Mushaf source',
     sourceReference: 'Internal source package 2026-01',
-    checksum: 'sha256:abc123',
+    checksum: 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     licenseNote: 'Text source approved for app use.',
   },
   reviewers: [
@@ -854,6 +854,19 @@ const testQuranImportRejectsIncompleteBundle = () => {
   assert(result.blockers.includes('At least one surah must be included in the import bundle.'), 'Import should require surah content.');
 };
 
+const testQuranImportRejectsMalformedChecksum = () => {
+  const bundle = createReviewedMockBundle();
+  bundle.source.checksum = 'md5:abc123';
+
+  const result = validateQuranContentBundle(bundle);
+
+  assert(!result.readyForRelease, 'Quran import should reject malformed source checksums.');
+  assert(
+    result.blockers.some((blocker) => blocker.includes('sha256 checksum')),
+    'Quran import should explain the required checksum format.',
+  );
+};
+
 const testQuranImportAcceptsReviewedBundle = () => {
   const bundle = createReviewedMockBundle();
   const result = validateQuranContentBundle(bundle);
@@ -865,7 +878,10 @@ const testQuranImportAcceptsReviewedBundle = () => {
   assert(manifest.surahCount === 1, 'Review manifest should count imported surahs.');
   assert(manifest.ayahCount === 1, 'Review manifest should count imported ayahs.');
   assert(manifest.qualifiedReviewerCount === 1, 'Review manifest should count qualified Quran reviewers.');
-  assert(manifest.source.checksum === 'sha256:abc123', 'Review manifest should preserve source checksum.');
+  assert(
+    manifest.source.checksum === 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    'Review manifest should preserve source checksum.',
+  );
 };
 
 const testQuranImportRejectsMismatchedAudioKey = () => {
@@ -1131,6 +1147,7 @@ const run = async () => {
   testGameLogic();
   testContentVerification();
   testQuranImportRejectsIncompleteBundle();
+  testQuranImportRejectsMalformedChecksum();
   testQuranImportAcceptsReviewedBundle();
   testQuranImportRejectsMismatchedAudioKey();
   testQuranImportRejectsMismatchedSourceMetadata();

@@ -65,6 +65,7 @@ const qualifiedReviewerRoles: QuranReviewerRole[] = ['quran_teacher', 'scholar']
 
 const hasText = (value: string | undefined): boolean => Boolean(value?.trim());
 const matchesText = (actual: string | undefined, expected: string): boolean => actual?.trim() === expected.trim();
+const isSha256Checksum = (value: string): boolean => /^sha256:[a-f0-9]{64}$/i.test(value.trim());
 
 const isQualifiedReviewer = (reviewer: QuranContentReviewer): boolean =>
   qualifiedReviewerRoles.includes(reviewer.role) &&
@@ -122,6 +123,8 @@ export const validateQuranContentBundle = (
 
   if (!hasText(bundle.source.checksum)) {
     blockers.push('Bundle source checksum is required.');
+  } else if (!isSha256Checksum(bundle.source.checksum)) {
+    blockers.push('Bundle source checksum must be a sha256 checksum in the form sha256:<64 hex characters>.');
   }
 
   if (!hasText(bundle.source.licenseNote)) {
