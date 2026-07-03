@@ -60,38 +60,39 @@ export const scorePlacement = (answers: PlacementAnswer[]): PlacementResult => {
   };
 };
 
-export const createDailyPlan = (progress: ChildProgress): DailyPlan => {
+export const createDailyPlan = (progress: ChildProgress, today = new Date()): DailyPlan => {
   const nextLetter =
     arabicLetters.find((letter) => !progress.lettersLearned.includes(letter.id)) ?? arabicLetters[0];
-  const dueReview = createRevisionQueue(progress)[0];
+  const dueReview = createRevisionQueue(progress, today)[0];
   const reviewLetterId = dueReview?.targetId ?? progress.lettersLearned[progress.lettersLearned.length - 1] ?? nextLetter.id;
+  const arabicItem: DailyPlanItem = {
+    id: `arabic-${nextLetter.id}`,
+    kind: 'arabic',
+    title: `Meet ${nextLetter.nameEnglish}`,
+    subtitle: 'Hear it, say it, trace it, and find it.',
+    targetId: nextLetter.id,
+  };
+  const quranReadinessItem: DailyPlanItem = {
+    id: 'quran-readiness',
+    kind: 'quran-readiness',
+    title: 'Quran readiness',
+    subtitle: progress.lettersLearned.length >= 6
+      ? 'Practice careful listening before surah work.'
+      : 'Build letter sounds before ayah practice.',
+  };
+  const revisionItem: DailyPlanItem = {
+    id: `revision-${reviewLetterId}`,
+    kind: 'revision',
+    title: dueReview?.title ?? 'Gentle review',
+    subtitle: dueReview ? 'This sound is due today. Review it before new material.' : 'Bring back one sound before it fades.',
+    targetId: reviewLetterId,
+  };
 
   return {
     greetingName: progress.profile?.displayName?.trim() || 'learner',
     goalMinutes: progress.profile?.dailyGoalMinutes ?? 7,
-    items: [
-      {
-        id: `arabic-${nextLetter.id}`,
-        kind: 'arabic',
-        title: `Meet ${nextLetter.nameEnglish}`,
-        subtitle: 'Hear it, say it, trace it, and find it.',
-        targetId: nextLetter.id,
-      },
-      {
-        id: 'quran-readiness',
-        kind: 'quran-readiness',
-        title: 'Quran readiness',
-        subtitle: progress.lettersLearned.length >= 6
-          ? 'Practice careful listening before surah work.'
-          : 'Build letter sounds before ayah practice.',
-      },
-      {
-        id: `revision-${reviewLetterId}`,
-        kind: 'revision',
-        title: dueReview?.title ?? 'Gentle review',
-        subtitle: dueReview ? 'This sound is due today.' : 'Bring back one sound before it fades.',
-        targetId: reviewLetterId,
-      },
-    ],
+    items: dueReview
+      ? [revisionItem, arabicItem, quranReadinessItem]
+      : [arabicItem, quranReadinessItem, revisionItem],
   };
 };

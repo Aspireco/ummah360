@@ -61,6 +61,9 @@ import {
   scorePlacement,
 } from '@/services/learningPlanService';
 import {
+  getLetterMasteryStatus,
+} from '@/services/masteryService';
+import {
   createRevisionQueue,
   createSurahRevisionQueue,
   scheduleNextReview,
@@ -127,14 +130,20 @@ const testProgressService = async () => {
 };
 
 const testLearningPlanService = () => {
-  const progress = markLetterPracticed(markLetterLearned(createDefaultProgress(), 'alif'), 'alif', new Date('2026-01-01T08:00:00Z'));
-  const plan = createDailyPlan(progress);
+  const progress = markLetterLearned(createDefaultProgress(), 'alif', new Date('2026-01-01T08:00:00Z'));
+  const plan = createDailyPlan(progress, new Date('2026-01-01T08:00:00Z'));
+  const duePlan = createDailyPlan(progress, new Date('2026-01-02T08:00:00Z'));
+  const mastery = getLetterMasteryStatus(progress, 'alif', new Date('2026-01-02T08:00:00Z'));
 
   assert(plan.goalMinutes === 7, 'Default daily plan should use a seven-minute goal.');
   assert(plan.items.length === 3, 'Daily plan should include Arabic, Quran readiness, and revision items.');
   assert(plan.items[0].kind === 'arabic', 'First daily plan item should focus on Arabic.');
   assert(plan.items[0].targetId === 'ba', 'Daily plan should choose the first unlearned Arabic letter.');
   assert(plan.items.some((item) => item.kind === 'quran-readiness'), 'Daily plan should include Quran readiness.');
+  assert(duePlan.items[0].kind === 'revision', 'Daily plan should prioritize due review before new material.');
+  assert(duePlan.items[0].targetId === 'alif', 'Due review should target the due practiced letter.');
+  assert(mastery.status === 'review_due', 'Mastery status should identify due letter review.');
+  assert(mastery.strength === 1, 'Mastery status should expose review strength.');
 
   const placement = scorePlacement([
     { skillId: 'letter-alif', correct: true },
@@ -154,7 +163,7 @@ const testLearningPlanService = () => {
 
 const testDailySessionService = () => {
   const progress = markLetterLearned(createDefaultProgress(), 'alif', new Date('2026-01-01T08:00:00Z'));
-  const session = createGuidedDailySession(progress, []);
+  const session = createGuidedDailySession(progress, [], new Date('2026-01-01T08:00:00Z'));
   assert(session.steps.length === 3, 'Guided daily session should use the three-part daily path.');
 
   const firstStep = session.steps[0];
@@ -163,8 +172,8 @@ const testDailySessionService = () => {
     throw new Error('Guided daily session should include Arabic and Quran readiness steps.');
   }
 
-  const progressedSession = createGuidedDailySession(progress, [firstStep.id]);
-  const completedSession = createGuidedDailySession(progress, session.steps.map((step) => step.id));
+  const progressedSession = createGuidedDailySession(progress, [firstStep.id], new Date('2026-01-01T08:00:00Z'));
+  const completedSession = createGuidedDailySession(progress, session.steps.map((step) => step.id), new Date('2026-01-01T08:00:00Z'));
   const recorded = recordDailySessionCompleted(progress, new Date('2026-01-06T08:00:00Z'));
 
   assert(firstStep.status === 'current', 'First session step should start as current.');

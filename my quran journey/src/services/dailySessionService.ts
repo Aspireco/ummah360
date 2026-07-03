@@ -68,8 +68,9 @@ const toRespectNote = (item: DailyPlanItem): string | undefined => {
 export const createGuidedDailySession = (
   progress: ChildProgress,
   completedStepIds: string[],
+  today = new Date(),
 ): GuidedDailySession => {
-  const dailyPlan = createDailyPlan(progress);
+  const dailyPlan = createDailyPlan(progress, today);
   const completedSet = new Set(completedStepIds);
   const firstIncompleteIndex = dailyPlan.items.findIndex((item) => !completedSet.has(item.id));
 
