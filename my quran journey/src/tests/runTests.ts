@@ -84,6 +84,10 @@ import {
   createSurahRevisionQueue,
   scheduleNextReview,
 } from '@/services/revisionService';
+import {
+  createReminderPolicy,
+  shouldShowPracticeReminder,
+} from '@/services/reminderService';
 import { getCurriculumPlan } from '@/services/curriculumService';
 import {
   createParentGateChallenge,
@@ -584,6 +588,28 @@ const testAccessibilityDefaults = () => {
   assert(supportedTextProps.style.letterSpacing === 0, 'Supported readable text should keep neutral letter spacing.');
 };
 
+const testReminderService = () => {
+  const defaultProgress = createDefaultProgress();
+  const enabledProgress = updateSettings(defaultProgress, {
+    reminderEnabled: true,
+    reminderTime: '18:30',
+    reminderDays: ['mon', 'wed'],
+  });
+  const practicedToday = markLetterPracticed(enabledProgress, 'ba', new Date('2026-01-05T08:00:00Z'));
+  const defaultPolicy = createReminderPolicy(defaultProgress);
+  const enabledPolicy = createReminderPolicy(enabledProgress);
+
+  assert(!defaultPolicy.enabled, 'Practice reminders should be off by default.');
+  assert(defaultPolicy.description.includes('off'), 'Default reminder policy should explain that reminders are off.');
+  assert(enabledPolicy.enabled, 'Parent-enabled reminder policy should be enabled.');
+  assert(enabledPolicy.localTime === '18:30', 'Reminder policy should preserve parent-selected local time.');
+  assert(enabledPolicy.description.includes('No streak loss'), 'Reminder policy should avoid pressure language.');
+  assert(!shouldShowPracticeReminder(enabledProgress, new Date('2026-01-05T18:00:00Z')), 'Reminder should not show before the parent-selected time.');
+  assert(shouldShowPracticeReminder(enabledProgress, new Date('2026-01-05T18:45:00Z')), 'Reminder should show after the parent-selected time on selected days.');
+  assert(!shouldShowPracticeReminder(enabledProgress, new Date('2026-01-06T18:45:00Z')), 'Reminder should not show on unselected days.');
+  assert(!shouldShowPracticeReminder(practicedToday, new Date('2026-01-05T18:45:00Z')), 'Reminder should not show after practice is already logged today.');
+};
+
 const testGameLogic = () => {
   assert(checkLetterAnswer('ba', 'ba').correct, 'Letter answer should pass when ids match.');
   assert(!checkLetterAnswer('ta', 'ba').correct, 'Letter answer should fail when ids differ.');
@@ -895,6 +921,7 @@ const run = async () => {
   testRewardService();
   testTraceValidation();
   testAccessibilityDefaults();
+  testReminderService();
   testGameLogic();
   testContentVerification();
   testQuranImportRejectsIncompleteBundle();

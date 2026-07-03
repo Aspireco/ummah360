@@ -13,6 +13,7 @@ import { createParentGateChallenge, validateParentGateAnswer } from '@/services/
 import { summarizeProgress } from '@/services/progressService';
 import { getQuranImportRequirements } from '@/services/quranImportService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
+import { createReminderPolicy } from '@/services/reminderService';
 import { createSurahRevisionQueue, createRevisionQueue } from '@/services/revisionService';
 import { createCurriculumRoadmap } from '@/services/roadmapService';
 import { createParentProgressReport, getCertificateEligibility } from '@/services/reportService';
@@ -36,6 +37,7 @@ export const ParentAreaScreen = () => {
   const quranImportRequirements = getQuranImportRequirements();
   const analyticsConsent = getAnalyticsConsentSummary(progress.settings);
   const learningInsights = createLearningInsights(progress);
+  const reminderPolicy = createReminderPolicy(progress);
   const challenge = useMemo(
     () => createParentGateChallenge(`${progress.lastPracticeDate ?? 'start'}-${progress.starsEarned}`),
     [progress.lastPracticeDate, progress.starsEarned],
@@ -241,6 +243,12 @@ export const ParentAreaScreen = () => {
         <Text style={styles.sourceNote}>
           Increases reading comfort defaults while keeping Arabic and Quran text spacing neutral.
         </Text>
+        <SettingSwitch
+          label={reminderPolicy.title}
+          value={progress.settings.reminderEnabled}
+          onValueChange={(value) => setSettings({ reminderEnabled: value })}
+        />
+        <Text style={styles.sourceNote}>{reminderPolicy.description}</Text>
         <SettingSwitch
           label={analyticsConsent.label}
           value={progress.settings.analyticsEnabled}

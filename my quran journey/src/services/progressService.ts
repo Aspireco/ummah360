@@ -25,6 +25,9 @@ const defaultSettings: ProgressSettings = {
   reduceSoundEffects: false,
   analyticsEnabled: false,
   readingSupportEnabled: false,
+  reminderEnabled: false,
+  reminderTime: '18:00',
+  reminderDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
 };
 
 const defaultQuranReadiness = {

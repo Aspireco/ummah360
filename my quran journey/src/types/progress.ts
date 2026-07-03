@@ -1,6 +1,7 @@
 export type UiLanguage = 'en' | 'ar' | 'bilingual';
 export type AgeBand = '4-6' | '7-9' | '10-12';
 export type GuideId = 'noor-lantern' | 'safa-sprout' | 'atlas-ink';
+export type ReminderDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export interface ProgressSettings {
   language: UiLanguage;
@@ -9,6 +10,9 @@ export interface ProgressSettings {
   reduceSoundEffects: boolean;
   analyticsEnabled: boolean;
   readingSupportEnabled: boolean;
+  reminderEnabled: boolean;
+  reminderTime: string;
+  reminderDays: ReminderDay[];
 }
 
 export interface ChildProfile {
