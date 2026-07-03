@@ -5,6 +5,7 @@ import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters } from '@/data/arabicLetters';
 import { translate } from '@/i18n';
 import { summarizeProgress } from '@/services/progressService';
+import { getEarnedMilestoneBadges } from '@/services/rewardService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 
@@ -12,6 +13,7 @@ export const ProgressScreen = () => {
   const { progress } = useProgress();
   const summary = summarizeProgress(progress);
   const t = (key: Parameters<typeof translate>[0]) => translate(key, progress.settings.language);
+  const earnedBadges = getEarnedMilestoneBadges(progress);
 
   const rows = [
     [t('lettersLearned'), `${summary.learnedLetterCount} / ${arabicLetters.length}`],
@@ -50,9 +52,18 @@ export const ProgressScreen = () => {
       </SectionPanel>
 
       <SectionPanel title="Lantern badges" caption="Milestone badges stay calm and non-competitive." tone="warm">
-        <Text style={styles.bodyText}>
-          {progress.lanternBadges.length > 0 ? progress.lanternBadges.join(', ') : t('emptyState')}
-        </Text>
+        {earnedBadges.length > 0 ? (
+          <View style={styles.badgeGrid}>
+            {earnedBadges.map((badge) => (
+              <View key={badge.id} style={styles.badgeCard}>
+                <Text style={styles.badgeTitle}>{badge.title}</Text>
+                <Text style={styles.badgeDescription}>{badge.description}</Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.bodyText}>{t('emptyState')}</Text>
+        )}
       </SectionPanel>
     </Screen>
   );
@@ -92,6 +103,27 @@ const styles = StyleSheet.create({
   bodyText: {
     ...typography.body,
     color: colors.text,
+  },
+  badgeGrid: {
+    gap: spacing.sm,
+  },
+  badgeCard: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#E6D4A6',
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  badgeTitle: {
+    color: colors.primaryDark,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '900',
+  },
+  badgeDescription: {
+    ...typography.caption,
+    color: colors.muted,
   },
   row: {
     minHeight: 50,

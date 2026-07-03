@@ -10,6 +10,7 @@ import {
   isVerified,
 } from '@/services/contentVerificationService';
 import { createQuranReleaseChecklist } from '@/services/quranReleaseService';
+import { getEarnedMilestoneBadges } from '@/services/rewardService';
 import {
   createDefaultProgress,
   applyPlacementResult,
@@ -164,6 +165,27 @@ const testCurriculumService = () => {
   assert(curriculum.weeklyBalance.arabicMinutes > curriculum.weeklyBalance.quranMinutes, 'Early plan should prioritize Arabic foundations.');
 };
 
+const testRewardService = () => {
+  const progress = {
+    ...createDefaultProgress(),
+    lettersLearned: ['alif', 'ba', 'ta', 'tha', 'jeem'],
+    gentleStreakDays: 3,
+    surahsPracticed: {
+      112: 2,
+    },
+  };
+  const badges = getEarnedMilestoneBadges(progress);
+  const badgeIds = badges.map((badge) => badge.id);
+
+  assert(badgeIds.includes('first-five-letters'), 'Five learned letters should earn the first-five badge.');
+  assert(badgeIds.includes('steady-practice'), 'Three gentle practice days should earn the steady-practice badge.');
+  assert(badgeIds.includes('quran-readiness-care'), 'Surah practice should earn a respectful Quran readiness badge.');
+  assert(
+    badges.every((badge) => String(badge.tone) !== 'competitive'),
+    'Milestone badges should avoid competitive reward framing.',
+  );
+};
+
 const testTraceValidation = () => {
   const shortTrace = evaluateTrace(
     [
@@ -268,6 +290,7 @@ const run = async () => {
   testRevisionService();
   testParentGateService();
   testCurriculumService();
+  testRewardService();
   testTraceValidation();
   testAccessibilityDefaults();
   testGameLogic();
