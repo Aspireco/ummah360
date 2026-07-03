@@ -76,7 +76,12 @@ const sanitizeMetadata = (
       return safe;
     }
 
-    safe[key] = typeof value === 'string' ? value.trim().slice(0, 80) : value;
+    if (typeof value === 'string') {
+      safe[key] = value.trim().slice(0, 80);
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      safe[key] = value;
+    }
+
     return safe;
   }, {});
 
