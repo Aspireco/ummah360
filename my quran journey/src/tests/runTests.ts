@@ -90,7 +90,7 @@ import {
   validateParentGateAnswer,
 } from '@/services/parentGateService';
 import { checkHarakahAnswer, checkLetterAnswer, checkTextAnswer } from '@/utils/gameLogic';
-import { getReadingSupportDefaults, getTextScalingDefaults } from '@/utils/accessibility';
+import { createReadableTextProps, getReadingSupportDefaults, getTextScalingDefaults } from '@/utils/accessibility';
 import { evaluateTrace } from '@/utils/traceValidation';
 import { hasAllArabicLetters, hasRequiredLetterForms } from '@/utils/validation';
 
@@ -567,6 +567,8 @@ const testAccessibilityDefaults = () => {
   const standardProgress = createDefaultProgress();
   const supportedProgress = updateSettings(standardProgress, { readingSupportEnabled: true });
   const readingSupport = getReadingSupportDefaults(supportedProgress.settings);
+  const standardTextProps = createReadableTextProps(standardProgress.settings, 20);
+  const supportedTextProps = createReadableTextProps(supportedProgress.settings, 20);
 
   assert(defaults.allowFontScaling, 'Text scaling should remain enabled for accessibility.');
   assert(defaults.maxFontSizeMultiplier >= 1.3, 'Text scaling should allow a meaningful accessibility increase.');
@@ -575,6 +577,11 @@ const testAccessibilityDefaults = () => {
   assert(readingSupport.maxFontSizeMultiplier >= 1.4, 'Reading support should allow larger text scaling.');
   assert(readingSupport.lineHeightMultiplier >= 1.15, 'Reading support should increase line height.');
   assert(readingSupport.letterSpacing === 0, 'Reading support should not use negative letter spacing.');
+  assert(standardTextProps.maxFontSizeMultiplier === 1.3, 'Standard readable text should use the default text scaling cap.');
+  assert(standardTextProps.style.lineHeight === 20, 'Standard readable text should preserve base line height.');
+  assert(supportedTextProps.maxFontSizeMultiplier === 1.45, 'Supported readable text should use the larger parent-controlled cap.');
+  assert(supportedTextProps.style.lineHeight === 24, 'Supported readable text should increase rounded line height.');
+  assert(supportedTextProps.style.letterSpacing === 0, 'Supported readable text should keep neutral letter spacing.');
 };
 
 const testGameLogic = () => {

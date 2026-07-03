@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArabicLetterCard } from '@/components/ArabicLetterCard';
 import { Screen } from '@/components/Screen';

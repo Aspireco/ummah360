@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { AudioButton } from '@/components/AudioButton';
 import { GameCard } from '@/components/GameCard';
 import { Screen } from '@/components/Screen';

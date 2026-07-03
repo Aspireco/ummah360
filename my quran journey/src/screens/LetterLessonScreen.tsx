@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, Vibration } from 'react-native';
+import { Pressable, StyleSheet, View, Vibration } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AudioButton } from '@/components/AudioButton';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import { TraceCanvas } from '@/components/TraceCanvas';

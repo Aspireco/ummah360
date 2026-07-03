@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { colors, radii, spacing } from '@/theme/theme';
 import { getVerificationLabel } from '@/services/contentVerificationService';
 import type { ContentVerification } from '@/types/surah';

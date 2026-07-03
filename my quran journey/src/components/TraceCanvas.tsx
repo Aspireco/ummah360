@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { colors, radii, spacing } from '@/theme/theme';
 import { evaluateTrace } from '@/utils/traceValidation';
 

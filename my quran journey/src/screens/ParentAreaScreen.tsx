@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import { VerificationBadge } from '@/components/VerificationBadge';

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { colors, radii, spacing, typography } from '@/theme/theme';
 import { hasAudio, playLetterAudio, playPracticeWordAudio, playSurahAyahAudio } from '@/services/audioService';
 import { useProgress } from '@/store/progressStore';

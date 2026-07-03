@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AudioButton } from '@/components/AudioButton';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import { arabicLetters, getLetterById, harakat } from '@/data/arabicLetters';

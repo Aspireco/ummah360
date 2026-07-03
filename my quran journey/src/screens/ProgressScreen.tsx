@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { ProgressStars } from '@/components/ProgressStars';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';

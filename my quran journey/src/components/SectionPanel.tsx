@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { colors, radii, shadows, spacing, typography } from '@/theme/theme';
 
 interface SectionPanelProps {

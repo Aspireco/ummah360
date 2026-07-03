@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ReadableText as Text } from '@/components/ReadableText';
 import { colors, spacing } from '@/theme/theme';
 
 export const ProgressStars = ({ count }: { count: number }) => {
