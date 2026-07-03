@@ -41,7 +41,7 @@ export const ChildOnboardingScreen = ({ navigation }: Props) => {
 
   const startLearning = async () => {
     await completeChildOnboarding(selectedGuide);
-    navigation.replace('Home');
+    navigation.replace('PlacementTest');
   };
 
   return (

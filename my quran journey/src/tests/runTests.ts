@@ -25,6 +25,7 @@ import {
   createDailyPlan,
   scorePlacement,
 } from '@/services/learningPlanService';
+import { getCurriculumPlan } from '@/services/curriculumService';
 import {
   createParentGateChallenge,
   validateParentGateAnswer,
@@ -119,6 +120,28 @@ const testParentGateService = () => {
   assert(!validateParentGateAnswer((challenge.answer + 1).toString(), challenge), 'Parent gate should reject the wrong answer.');
 };
 
+const testCurriculumService = () => {
+  const progress = applyPlacementResult(
+    updateChildProfile(createDefaultProgress(), {
+      displayName: 'Yusuf',
+      ageBand: '10-12',
+      dailyGoalMinutes: 10,
+    }),
+    {
+      correctCount: 6,
+      totalCount: 8,
+      level: 'reader',
+      recommendedStart: 'word-reading',
+    },
+  );
+  const curriculum = getCurriculumPlan(progress);
+
+  assert(curriculum.ageBand === '10-12', 'Curriculum should use the child profile age band.');
+  assert(curriculum.arabicStage.id === 'word-reading', 'Reader placement should select word reading.');
+  assert(curriculum.quranStage.id === 'quran-readiness', 'Quran stage should begin with verified-content-safe readiness.');
+  assert(curriculum.weeklyBalance.arabicMinutes > curriculum.weeklyBalance.quranMinutes, 'Early plan should prioritize Arabic foundations.');
+};
+
 const testTraceValidation = () => {
   const shortTrace = evaluateTrace(
     [
@@ -179,6 +202,7 @@ const run = async () => {
   await testProgressService();
   testLearningPlanService();
   testParentGateService();
+  testCurriculumService();
   testTraceValidation();
   testGameLogic();
   testContentVerification();

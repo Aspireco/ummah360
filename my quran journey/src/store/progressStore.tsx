@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  applyPlacementResult,
   completeChildOnboarding as completeChildOnboardingProgress,
   completeParentOnboarding as completeParentOnboardingProgress,
   createDefaultProgress,
@@ -14,6 +15,7 @@ import {
   updateSettings,
   updateChildProfile,
 } from '@/services/progressService';
+import type { PlacementResult } from '@/services/learningPlanService';
 import type { GameId } from '@/types/game';
 import type { ChildProfile, ChildProgress, GuideId, ProgressSettings } from '@/types/progress';
 
@@ -27,6 +29,7 @@ interface ProgressContextValue {
   setProfile: (profile: Pick<ChildProfile, 'displayName' | 'ageBand' | 'dailyGoalMinutes'>) => Promise<void>;
   completeParentOnboarding: () => Promise<void>;
   completeChildOnboarding: (guideId: GuideId) => Promise<void>;
+  completePlacement: (result: PlacementResult) => Promise<void>;
   setSettings: (settings: Partial<ProgressSettings>) => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -73,6 +76,7 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       setProfile: async (profile) => persist(updateChildProfile(progress, profile)),
       completeParentOnboarding: async () => persist(completeParentOnboardingProgress(progress)),
       completeChildOnboarding: async (guideId) => persist(completeChildOnboardingProgress(progress, guideId)),
+      completePlacement: async (result) => persist(applyPlacementResult(progress, result)),
       setSettings: async (settings) => persist(updateSettings(progress, settings)),
       reset: async () => {
         const fresh = await resetProgress();

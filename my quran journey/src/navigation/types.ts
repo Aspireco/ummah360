@@ -1,6 +1,7 @@
 export type RootStackParamList = {
   ParentOnboarding: undefined;
   ChildOnboarding: undefined;
+  PlacementTest: undefined;
   Home: undefined;
   LetterMap: undefined;
   LetterLesson: { letterId: string };

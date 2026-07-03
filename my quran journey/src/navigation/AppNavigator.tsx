@@ -9,6 +9,7 @@ import { LetterLessonScreen } from '@/screens/LetterLessonScreen';
 import { LetterMapScreen } from '@/screens/LetterMapScreen';
 import { ParentAreaScreen } from '@/screens/ParentAreaScreen';
 import { ParentOnboardingScreen } from '@/screens/ParentOnboardingScreen';
+import { PlacementTestScreen } from '@/screens/PlacementTestScreen';
 import { ProgressScreen } from '@/screens/ProgressScreen';
 import { QuranWordsScreen } from '@/screens/QuranWordsScreen';
 import { SurahDetailScreen } from '@/screens/SurahDetailScreen';
@@ -33,6 +34,8 @@ export const AppNavigator = () => {
     ? 'ParentOnboarding'
     : !progress.onboarding.childComplete
       ? 'ChildOnboarding'
+      : !progress.onboarding.placementComplete
+        ? 'PlacementTest'
       : 'Home';
 
   return (
@@ -49,6 +52,7 @@ export const AppNavigator = () => {
       >
         <Stack.Screen name="ParentOnboarding" component={ParentOnboardingScreen} options={{ headerShown: false }} />
         <Stack.Screen name="ChildOnboarding" component={ChildOnboardingScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="PlacementTest" component={PlacementTestScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="LetterMap" component={LetterMapScreen} options={{ title: 'Garden of Letters' }} />
         <Stack.Screen name="LetterLesson" component={LetterLessonScreen} options={{ title: 'Letter Lesson' }} />
