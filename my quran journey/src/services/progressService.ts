@@ -38,6 +38,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   letterReview: {},
   surahReview: {},
   speakingPractice: {},
+  surahMemorization: {},
   dailySessionsCompleted: {},
   gamesCompleted: {},
   starsEarned: 0,
@@ -92,6 +93,7 @@ export const loadProgress = async (
       letterReview: parsed.letterReview ?? {},
       surahReview: parsed.surahReview ?? {},
       speakingPractice: parsed.speakingPractice ?? {},
+      surahMemorization: parsed.surahMemorization ?? {},
       dailySessionsCompleted: parsed.dailySessionsCompleted ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
       harakatUnlocked: unique(parsed.harakatUnlocked ?? ['fatha', 'kasra', 'damma']),
@@ -195,6 +197,44 @@ export const markSurahPracticed = (
     },
     starsEarned: progress.starsEarned + 1,
   }, today);
+
+export const recordMemorizationPractice = (
+  progress: ChildProgress,
+  practice: {
+    surahNumber: number;
+    listenedCount: number;
+    repeatedCount: number;
+    parentChecked: boolean;
+  },
+  today = new Date(),
+): ChildProgress => {
+  const todayKey = today.toISOString().slice(0, 10);
+  const current = progress.surahMemorization[practice.surahNumber];
+
+  return touchPracticeDate({
+    ...progress,
+    surahsPracticed: {
+      ...progress.surahsPracticed,
+      [practice.surahNumber]: (progress.surahsPracticed[practice.surahNumber] ?? 0) + 1,
+    },
+    surahReview: {
+      ...progress.surahReview,
+      [practice.surahNumber]: scheduleNextReview(progress.surahReview[practice.surahNumber], today, true),
+    },
+    surahMemorization: {
+      ...progress.surahMemorization,
+      [practice.surahNumber]: {
+        sessions: (current?.sessions ?? 0) + 1,
+        listenedCount: (current?.listenedCount ?? 0) + Math.max(0, Math.round(practice.listenedCount)),
+        repeatedCount: (current?.repeatedCount ?? 0) + Math.max(0, Math.round(practice.repeatedCount)),
+        parentChecks: (current?.parentChecks ?? 0) + (practice.parentChecked ? 1 : 0),
+        lastPracticedDate: todayKey,
+        teacherReviewRequired: true,
+      },
+    },
+    flowersEarned: progress.flowersEarned + (practice.parentChecked ? 2 : 1),
+  }, today);
+};
 
 export const recordSpeakingPractice = (
   progress: ChildProgress,

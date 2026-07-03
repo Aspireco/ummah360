@@ -10,6 +10,7 @@ import {
   markLetterPracticed,
   markSurahPracticed,
   recordDailySessionCompleted,
+  recordMemorizationPractice,
   recordSpeakingPractice,
   recordGameCompleted,
   resetProgress,
@@ -29,6 +30,12 @@ interface ProgressContextValue {
   practiceLetter: (letterId: string) => Promise<void>;
   completeGame: (gameId: GameId) => Promise<void>;
   practiceSurah: (surahNumber: number) => Promise<void>;
+  recordMemorization: (practice: {
+    surahNumber: number;
+    listenedCount: number;
+    repeatedCount: number;
+    parentChecked: boolean;
+  }) => Promise<void>;
   completeDailySession: () => Promise<void>;
   recordSpeaking: (attempt: {
     targetType: SpeakingTargetType;
@@ -82,6 +89,7 @@ export const ProgressProvider = ({ children }: { children: ReactNode }) => {
       practiceLetter: async (letterId) => persist(markLetterPracticed(progress, letterId)),
       completeGame: async (gameId) => persist(recordGameCompleted(progress, gameId)),
       practiceSurah: async (surahNumber) => persist(markSurahPracticed(progress, surahNumber)),
+      recordMemorization: async (practice) => persist(recordMemorizationPractice(progress, practice)),
       completeDailySession: async () => persist(recordDailySessionCompleted(progress)),
       recordSpeaking: async (attempt) => persist(recordSpeakingPractice(progress, attempt)),
       setProfile: async (profile) => persist(updateChildProfile(progress, profile)),
