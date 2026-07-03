@@ -868,6 +868,19 @@ const testQuranImportAcceptsReviewedBundle = () => {
   assert(manifest.source.checksum === 'sha256:abc123', 'Review manifest should preserve source checksum.');
 };
 
+const testQuranImportRejectsMismatchedAudioKey = () => {
+  const bundle = createReviewedMockBundle();
+  bundle.surahs[0].ayahs[0].audioKey = 'surahs/113/001';
+
+  const result = validateQuranContentBundle(bundle);
+
+  assert(!result.readyForRelease, 'Quran import should reject ayah audio keys that do not match surah and ayah.');
+  assert(
+    result.blockers.some((blocker) => blocker.includes('audio key must be surahs/112/001')),
+    'Quran import should explain the expected ayah audio key format.',
+  );
+};
+
 const testQuranImportRequirements = () => {
   const requirements = getQuranImportRequirements();
 
@@ -1077,6 +1090,7 @@ const run = async () => {
   testContentVerification();
   testQuranImportRejectsIncompleteBundle();
   testQuranImportAcceptsReviewedBundle();
+  testQuranImportRejectsMismatchedAudioKey();
   testQuranImportRequirements();
   testQuranImportReportFormatting();
   testAnalyticsRequiresParentOptIn();

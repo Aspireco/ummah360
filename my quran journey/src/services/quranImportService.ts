@@ -146,6 +146,14 @@ export const validateQuranContentBundle = (
   bundle.surahs.forEach((surah) => {
     const checklist = createQuranReleaseChecklist(surah);
 
+    surah.ayahs.forEach((ayah) => {
+      const expectedAudioKey = `surahs/${surah.surahNumber}/${ayah.ayahNumber.toString().padStart(3, '0')}`;
+
+      if (hasText(ayah.audioKey) && ayah.audioKey !== expectedAudioKey) {
+        blockers.push(`Surah ${surah.surahNumber} ayah ${ayah.ayahNumber}: audio key must be ${expectedAudioKey}.`);
+      }
+    });
+
     checklist.blockers.forEach((blocker) => {
       blockers.push(`Surah ${surah.surahNumber}: ${blocker}`);
     });
