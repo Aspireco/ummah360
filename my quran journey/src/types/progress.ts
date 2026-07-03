@@ -48,6 +48,7 @@ export interface ChildProgress {
   letterReview: Record<string, ReviewState>;
   surahReview: Record<number, ReviewState>;
   speakingPractice: Record<string, SpeakingPracticeState>;
+  dailySessionsCompleted: Record<string, number>;
   gamesCompleted: Record<string, number>;
   starsEarned: number;
   flowersEarned: number;

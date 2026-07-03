@@ -32,6 +32,9 @@ import {
   getPriorityInsight,
 } from '@/services/learningInsightService';
 import {
+  createGuidedDailySession,
+} from '@/services/dailySessionService';
+import {
   createDefaultProgress,
   applyPlacementResult,
   completeChildOnboarding,
@@ -40,6 +43,7 @@ import {
   markLetterLearned,
   markLetterPracticed,
   markSurahPracticed,
+  recordDailySessionCompleted,
   recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
@@ -141,6 +145,29 @@ const testLearningPlanService = () => {
   const placedProgress = applyPlacementResult(createDefaultProgress(), placement);
   assert(placedProgress.profile?.placementLevel === 'sprout', 'Placement result should update profile placement level.');
   assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
+};
+
+const testDailySessionService = () => {
+  const progress = markLetterLearned(createDefaultProgress(), 'alif', new Date('2026-01-01T08:00:00Z'));
+  const session = createGuidedDailySession(progress, []);
+  const progressedSession = createGuidedDailySession(progress, [session.steps[0].id]);
+  const completedSession = createGuidedDailySession(progress, session.steps.map((step) => step.id));
+  const recorded = recordDailySessionCompleted(progress, new Date('2026-01-06T08:00:00Z'));
+
+  assert(session.steps.length === 3, 'Guided daily session should use the three-part daily path.');
+  assert(session.steps[0]?.status === 'current', 'First session step should start as current.');
+  assert(session.steps[0]?.destination.routeName === 'LetterLesson', 'Arabic session step should route to letter lesson.');
+  assert(session.steps[1]?.kind === 'quran-readiness', 'Second session step should be Quran readiness.');
+  assert(session.steps[1]?.destination.routeName === 'Surahs', 'Quran readiness should route to supervised surah practice.');
+  assert(
+    session.steps[1]?.respectNote.includes('verified') ?? false,
+    'Quran readiness step should explain verified content safeguards.',
+  );
+  assert(progressedSession.steps[0]?.status === 'complete', 'Completed session steps should be marked complete.');
+  assert(progressedSession.steps[1]?.status === 'current', 'Next incomplete session step should become current.');
+  assert(completedSession.isComplete, 'Session should be complete when all step ids are marked complete.');
+  assert(recorded.dailySessionsCompleted['2026-01-06'] === 1, 'Daily session completion should be persisted by date.');
+  assert(recorded.flowersEarned === progress.flowersEarned + 2, 'Daily session completion should award a calm completion reward.');
 };
 
 const testRevisionService = () => {
@@ -604,6 +631,7 @@ const run = async () => {
   testArabicLetters();
   await testProgressService();
   testLearningPlanService();
+  testDailySessionService();
   testRevisionService();
   testRoadmapService();
   testReportService();

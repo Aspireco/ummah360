@@ -83,6 +83,14 @@ export const HomeScreen = ({ navigation }: Props) => {
         tone="cool"
         trailing={<Text style={styles.percent}>{dailyPlan.goalMinutes}m</Text>}
       >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Start today's path"
+          style={({ pressed }) => [styles.guidedAction, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('DailySession')}
+        >
+          <Text style={styles.guidedActionText}>Start today's path</Text>
+        </Pressable>
         <View style={styles.planList}>
           {dailyPlan.items.map((item, index) => (
             <Pressable
@@ -293,6 +301,19 @@ const styles = StyleSheet.create({
   },
   planList: {
     gap: spacing.sm,
+  },
+  guidedAction: {
+    minHeight: 52,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  guidedActionText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '900',
   },
   planItem: {
     minHeight: 72,

@@ -38,6 +38,7 @@ export const createDefaultProgress = (): ChildProgress => ({
   letterReview: {},
   surahReview: {},
   speakingPractice: {},
+  dailySessionsCompleted: {},
   gamesCompleted: {},
   starsEarned: 0,
   flowersEarned: 0,
@@ -91,6 +92,7 @@ export const loadProgress = async (
       letterReview: parsed.letterReview ?? {},
       surahReview: parsed.surahReview ?? {},
       speakingPractice: parsed.speakingPractice ?? {},
+      dailySessionsCompleted: parsed.dailySessionsCompleted ?? {},
       lanternBadges: unique(parsed.lanternBadges ?? []),
       harakatUnlocked: unique(parsed.harakatUnlocked ?? ['fatha', 'kasra', 'damma']),
       settings: {
@@ -158,6 +160,22 @@ export const recordGameCompleted = (progress: ChildProgress, gameId: string): Ch
     },
     starsEarned: progress.starsEarned + 1,
   });
+
+export const recordDailySessionCompleted = (
+  progress: ChildProgress,
+  today = new Date(),
+): ChildProgress => {
+  const todayKey = today.toISOString().slice(0, 10);
+
+  return touchPracticeDate({
+    ...progress,
+    dailySessionsCompleted: {
+      ...progress.dailySessionsCompleted,
+      [todayKey]: (progress.dailySessionsCompleted[todayKey] ?? 0) + 1,
+    },
+    flowersEarned: progress.flowersEarned + 2,
+  }, today);
+};
 
 export const markSurahPracticed = (
   progress: ChildProgress,

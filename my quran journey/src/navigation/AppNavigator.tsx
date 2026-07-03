@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colors } from '@/theme/theme';
 import { ChildOnboardingScreen } from '@/screens/ChildOnboardingScreen';
+import { DailySessionScreen } from '@/screens/DailySessionScreen';
 import { GamesScreen } from '@/screens/GamesScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { LetterLessonScreen } from '@/screens/LetterLessonScreen';
@@ -55,6 +56,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="ChildOnboarding" component={ChildOnboardingScreen} options={{ headerShown: false }} />
         <Stack.Screen name="PlacementTest" component={PlacementTestScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="DailySession" component={DailySessionScreen} options={{ title: "Today's Path" }} />
         <Stack.Screen name="LetterMap" component={LetterMapScreen} options={{ title: 'Garden of Letters' }} />
         <Stack.Screen name="LetterLesson" component={LetterLessonScreen} options={{ title: 'Letter Lesson' }} />
         <Stack.Screen name="SpeakingPractice" component={SpeakingPracticeScreen} options={{ title: 'Speaking Practice' }} />
