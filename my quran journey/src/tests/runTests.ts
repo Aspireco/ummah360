@@ -257,6 +257,8 @@ const testLearningPlanService = () => {
   assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
   assert(placedProgress.lettersLearned.includes('alif'), 'Placement should preserve correctly identified Alif as learned.');
   assert(placedProgress.lettersLearned.includes('ba'), 'Placement should preserve correctly identified Ba as learned.');
+  assert(placedProgress.letterReview.alif?.strength === 1, 'Placement-mastered Alif should enter spaced review.');
+  assert(placedProgress.letterReview.ba?.strength === 1, 'Placement-mastered Ba should enter spaced review.');
   assert(sproutPlan.items[0]?.targetId === 'ta', 'Sprout placement should continue after demonstrated letters.');
   assert(readerPlan.items[0]?.kind === 'word-reading', 'Reader placement should start the daily plan with word reading.');
   assert(readerPlan.items[0]?.targetId === 'practice-bab', 'Reader placement should start from the first readable practice word.');

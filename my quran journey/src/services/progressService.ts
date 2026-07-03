@@ -449,28 +449,38 @@ export const completeChildOnboarding = (
 export const applyPlacementResult = (
   progress: ChildProgress,
   result: PlacementResult,
-): ChildProgress => ({
-  ...progress,
-  lettersLearned: unique([...progress.lettersLearned, ...(result.masteredLetterIds ?? [])]),
-  lettersPracticed: unique([...progress.lettersPracticed, ...(result.masteredLetterIds ?? [])]),
-  profile: {
-    ...(progress.profile ?? {
-      displayName: 'Learner',
-      ageBand: '7-9',
-      dailyGoalMinutes: 7,
-      guideId: 'noor-lantern',
-      createdAt: new Date().toISOString(),
-    }),
-    placementLevel: result.level,
-  },
-  onboarding: {
-    ...progress.onboarding,
-    parentComplete: true,
-    childComplete: true,
-    placementComplete: true,
-    completedAt: progress.onboarding.completedAt ?? new Date().toISOString(),
-  },
-});
+  today = new Date(),
+): ChildProgress => {
+  const masteredLetterIds = result.masteredLetterIds ?? [];
+  const placementReview = masteredLetterIds.reduce<ChildProgress['letterReview']>((review, letterId) => ({
+    ...review,
+    [letterId]: review[letterId] ?? scheduleNextReview(undefined, today, true),
+  }), progress.letterReview);
+
+  return {
+    ...progress,
+    lettersLearned: unique([...progress.lettersLearned, ...masteredLetterIds]),
+    lettersPracticed: unique([...progress.lettersPracticed, ...masteredLetterIds]),
+    letterReview: placementReview,
+    profile: {
+      ...(progress.profile ?? {
+        displayName: 'Learner',
+        ageBand: '7-9',
+        dailyGoalMinutes: 7,
+        guideId: 'noor-lantern',
+        createdAt: new Date().toISOString(),
+      }),
+      placementLevel: result.level,
+    },
+    onboarding: {
+      ...progress.onboarding,
+      parentComplete: true,
+      childComplete: true,
+      placementComplete: true,
+      completedAt: progress.onboarding.completedAt ?? new Date().toISOString(),
+    },
+  };
+};
 
 export const summarizeProgress = (progress: ChildProgress): ProgressSummary => ({
   learnedLetterCount: progress.lettersLearned.length,
