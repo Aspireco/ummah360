@@ -40,6 +40,15 @@ export interface SpeakingPracticeState {
   teacherReviewRecommended: boolean;
 }
 
+export interface SurahMemorizationState {
+  sessions: number;
+  listenedCount: number;
+  repeatedCount: number;
+  parentChecks: number;
+  lastPracticedDate: string;
+  teacherReviewRequired: boolean;
+}
+
 export interface ChildProgress {
   profile?: ChildProfile;
   onboarding: OnboardingState;
@@ -48,6 +57,7 @@ export interface ChildProgress {
   letterReview: Record<string, ReviewState>;
   surahReview: Record<number, ReviewState>;
   speakingPractice: Record<string, SpeakingPracticeState>;
+  surahMemorization: Record<number, SurahMemorizationState>;
   dailySessionsCompleted: Record<string, number>;
   gamesCompleted: Record<string, number>;
   starsEarned: number;

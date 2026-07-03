@@ -18,6 +18,9 @@ import {
   evaluateSpeakingAttempt,
 } from '@/services/speakingPracticeService';
 import {
+  createMemorizationSession,
+} from '@/services/memorizationService';
+import {
   createReviewManifestFromBundle,
   formatQuranImportValidationReport,
   getQuranImportRequirements,
@@ -45,6 +48,7 @@ import {
   markLetterPracticed,
   markSurahPracticed,
   recordDailySessionCompleted,
+  recordMemorizationPractice,
   recordSpeakingPractice,
   recordGameCompleted,
   saveProgress,
@@ -195,6 +199,34 @@ const testRevisionService = () => {
   assert(dueQueue[0]?.targetId === 'ba', 'Revision queue should include due practiced letters.');
   assert(surahProgress.surahReview[112]?.dueDate === '2026-01-02', 'Surah practice should schedule Quran revision.');
   assert(surahQueue[0]?.surahNumber === 112, 'Surah revision queue should include due practiced surahs.');
+};
+
+const testMemorizationService = () => {
+  const surah = placeholderSurahs.find((item) => item.surahNumber === 112);
+  if (!surah) {
+    throw new Error('Expected placeholder Surah 112 fixture.');
+  }
+
+  const session = createMemorizationSession(surah, createDefaultProgress());
+  const recorded = recordMemorizationPractice(createDefaultProgress(), {
+    surahNumber: 112,
+    listenedCount: 2,
+    repeatedCount: 2,
+    parentChecked: true,
+  }, new Date('2026-01-07T08:00:00Z'));
+
+  assert(!session.canDisplayQuranText, 'Memorization session should not display unverified Quran text.');
+  assert(session.safetyNote.includes('verified'), 'Memorization session should explain verified content safeguards.');
+  assert(session.steps.length === 3, 'Memorization session should guide listen, repeat, and parent check.');
+  assert(session.steps[0]?.id === 'listen', 'First memorization step should be listening.');
+  assert(session.steps[2]?.id === 'parent-check', 'Final memorization step should be parent check.');
+  assert(session.masteryRequiresTeacher, 'Quran memorization mastery should require qualified teacher review.');
+  assert(recorded.surahMemorization[112]?.sessions === 1, 'Memorization practice should persist session count.');
+  assert(recorded.surahMemorization[112]?.listenedCount === 2, 'Memorization practice should persist listening count.');
+  assert(recorded.surahMemorization[112]?.repeatedCount === 2, 'Memorization practice should persist repeat count.');
+  assert(recorded.surahMemorization[112]?.parentChecks === 1, 'Memorization practice should persist parent checks.');
+  assert(recorded.surahMemorization[112]?.teacherReviewRequired, 'Memorization practice should keep teacher review required.');
+  assert(recorded.surahReview[112]?.dueDate === '2026-01-08', 'Memorization practice should schedule Quran revision.');
 };
 
 const testRoadmapService = () => {
@@ -668,6 +700,7 @@ const run = async () => {
   testLearningPlanService();
   testDailySessionService();
   testRevisionService();
+  testMemorizationService();
   testRoadmapService();
   testReportService();
   testSpeakingPracticeService();
