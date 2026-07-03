@@ -28,6 +28,11 @@ export const DailySessionScreen = ({ navigation }: Props) => {
       return;
     }
 
+    if (step.destination.routeName === 'QuranWords') {
+      navigation.navigate('QuranWords');
+      return;
+    }
+
     if (step.destination.routeName === 'Surahs') {
       navigation.navigate('Surahs');
       return;

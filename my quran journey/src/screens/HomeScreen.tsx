@@ -35,6 +35,11 @@ export const HomeScreen = ({ navigation }: Props) => {
       return;
     }
 
+    if (item.kind === 'word-reading') {
+      navigation.navigate('QuranWords');
+      return;
+    }
+
     if (item.targetId) {
       navigation.navigate('LetterLesson', { letterId: item.targetId });
       return;

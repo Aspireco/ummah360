@@ -12,14 +12,21 @@ export interface PracticeWordPlan {
   lockedWords: PracticeWord[];
 }
 
-const getMissingLetters = (progress: ChildProgress, word: PracticeWord): ArabicLetter[] =>
-  word.targetLetterIds
+const hasReaderPlacement = (progress: ChildProgress): boolean => progress.profile?.placementLevel === 'reader';
+
+const getMissingLetters = (progress: ChildProgress, word: PracticeWord): ArabicLetter[] => {
+  if (hasReaderPlacement(progress)) {
+    return [];
+  }
+
+  return word.targetLetterIds
     .filter((letterId) => !progress.lettersLearned.includes(letterId))
     .map((letterId) => getLetterById(letterId))
     .filter((letter): letter is ArabicLetter => Boolean(letter));
+};
 
 const canReadWord = (progress: ChildProgress, word: PracticeWord): boolean =>
-  getMissingLetters(progress, word).length === 0;
+  hasReaderPlacement(progress) || getMissingLetters(progress, word).length === 0;
 
 export const createPracticeWordPlan = (progress: ChildProgress): PracticeWordPlan => {
   const readableWords = practiceWords.filter((word) => canReadWord(progress, word));

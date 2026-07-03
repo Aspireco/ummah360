@@ -190,14 +190,26 @@ const testLearningPlanService = () => {
     { skillId: 'harakah-fatha', correct: true },
     { skillId: 'blend-bab', correct: false },
   ]);
+  const perfectShortPlacement = scorePlacement([
+    { skillId: 'letter-alif', correct: true },
+    { skillId: 'letter-ba', correct: true },
+    { skillId: 'harakah-fatha', correct: true },
+    { skillId: 'blend-bab', correct: true },
+  ]);
 
   assert(placement.correctCount === 3, 'Placement should count correct answers.');
   assert(placement.level === 'sprout', 'Three correct placement answers should place child at sprout level.');
   assert(placement.recommendedStart === 'letter-forms', 'Sprout placement should start at letter forms.');
+  assert(perfectShortPlacement.level === 'reader', 'Perfect short placement should be able to place a child at reader level.');
+  assert(perfectShortPlacement.recommendedStart === 'word-reading', 'Reader placement should start at word reading.');
 
   const placedProgress = applyPlacementResult(createDefaultProgress(), placement);
+  const readerProgress = applyPlacementResult(createDefaultProgress(), perfectShortPlacement);
+  const readerPlan = createDailyPlan(readerProgress, new Date('2026-01-01T08:00:00Z'));
   assert(placedProgress.profile?.placementLevel === 'sprout', 'Placement result should update profile placement level.');
   assert(placedProgress.onboarding.placementComplete, 'Placement result should mark placement onboarding complete.');
+  assert(readerPlan.items[0]?.kind === 'word-reading', 'Reader placement should start the daily plan with word reading.');
+  assert(readerPlan.items[0]?.targetId === 'practice-bab', 'Reader placement should start from the first readable practice word.');
 };
 
 const testDailySessionService = () => {
@@ -387,7 +399,14 @@ const testPracticeWordService = () => {
     ...createDefaultProgress(),
     lettersLearned: ['ba', 'alif'],
   };
+  const readerProgress = applyPlacementResult(createDefaultProgress(), {
+    correctCount: 4,
+    totalCount: 4,
+    level: 'reader',
+    recommendedStart: 'word-reading',
+  });
   const readablePlan = createPracticeWordPlan(readableProgress);
+  const readerPlan = createPracticeWordPlan(readerProgress);
 
   assert(lockedPlan.currentWord.id === 'practice-bab', 'Practice word plan should start from the first word.');
   assert(!lockedPlan.currentReadable, 'Practice word plan should lock words until required letters are learned.');
@@ -399,6 +418,8 @@ const testPracticeWordService = () => {
   assert(readablePlan.currentWord.id === 'practice-bab', 'Practice word plan should select the first readable word.');
   assert(readablePlan.safeLabel === 'Practice words only. Not Quran text.', 'Practice word plan should keep non-Quran safety label.');
   assert(readablePlan.readableWords.every((word) => word.isQuranic === false), 'Readable practice words should never be labeled as Quran text.');
+  assert(readerPlan.currentReadable, 'Reader placement should unlock practice word reading without backtracking to letter gates.');
+  assert(readerPlan.missingLetters.length === 0, 'Reader placement practice words should not show missing prerequisite letters.');
 };
 
 const testLetterFormService = () => {
