@@ -5,7 +5,11 @@ import { ReadableText as Text } from '@/components/ReadableText';
 import { Screen } from '@/components/Screen';
 import { SectionPanel } from '@/components/SectionPanel';
 import type { RootStackParamList } from '@/navigation/types';
-import { createQuranReadinessSession, type QuranReadinessStepId } from '@/services/quranReadinessService';
+import {
+  createQuranReadinessSession,
+  evaluateQuranReadinessPracticeAttempt,
+  type QuranReadinessStepId,
+} from '@/services/quranReadinessService';
 import { useProgress } from '@/store/progressStore';
 import { colors, radii, shadows, spacing, typography } from '@/theme/theme';
 
@@ -32,7 +36,13 @@ export const QuranReadinessScreen = ({ navigation }: Props) => {
     parentChecked: false,
   });
   const [saved, setSaved] = useState(false);
-  const readyToSave = checks.adab && checks.listened && checks.repeated && checks.parentChecked;
+  const practiceReadiness = evaluateQuranReadinessPracticeAttempt({
+    adabReady: checks.adab,
+    listened: checks.listened,
+    repeated: checks.repeated,
+    parentChecked: checks.parentChecked,
+  });
+  const readyToSave = practiceReadiness.canSave;
 
   const toggleCheck = (stateKey: keyof typeof checks) => {
     setChecks((current) => ({ ...current, [stateKey]: !current[stateKey] }));
@@ -45,6 +55,7 @@ export const QuranReadinessScreen = ({ navigation }: Props) => {
     }
 
     await recordQuranReadiness({
+      adabReady: checks.adab,
       listened: checks.listened,
       repeated: checks.repeated,
       parentChecked: checks.parentChecked,
@@ -146,7 +157,7 @@ export const QuranReadinessScreen = ({ navigation }: Props) => {
           <Text style={styles.primaryActionText}>{saved ? 'Continue to surah list' : 'Save readiness practice'}</Text>
         </Pressable>
         {!readyToSave ? (
-          <Text style={styles.helperText}>Check all four steps before saving.</Text>
+          <Text style={styles.helperText}>{practiceReadiness.message}</Text>
         ) : null}
       </SectionPanel>
     </Screen>

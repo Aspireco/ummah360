@@ -40,6 +40,7 @@ interface ProgressContextValue {
     parentChecked: boolean;
   }) => Promise<void>;
   recordQuranReadiness: (practice: {
+    adabReady: boolean;
     listened: boolean;
     repeated: boolean;
     parentChecked: boolean;

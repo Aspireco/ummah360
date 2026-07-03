@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PlacementResult } from '@/services/learningPlanService';
 import { canRecordMemorizationPractice } from '@/services/memorizationService';
+import { canRecordQuranReadinessPractice } from '@/services/quranReadinessService';
 import { scheduleNextReview } from '@/services/revisionService';
 import { getSpeakingPracticeKey, type SpeakingFeedback, type SpeakingTargetType } from '@/services/speakingPracticeService';
 import type {
@@ -283,6 +284,7 @@ export const recordMemorizationPractice = (
 export const recordQuranReadinessPractice = (
   progress: ChildProgress,
   practice: {
+    adabReady: boolean;
     listened: boolean;
     repeated: boolean;
     parentChecked: boolean;
@@ -290,6 +292,10 @@ export const recordQuranReadinessPractice = (
   today = new Date(),
 ): ChildProgress => {
   const todayKey = today.toISOString().slice(0, 10);
+
+  if (!canRecordQuranReadinessPractice(practice)) {
+    return progress;
+  }
 
   return touchPracticeDate({
     ...progress,

@@ -23,6 +23,7 @@ import {
 } from '@/services/memorizationService';
 import {
   createQuranReadinessSession,
+  evaluateQuranReadinessPracticeAttempt,
 } from '@/services/quranReadinessService';
 import {
   createPracticeWordPlan,
@@ -307,7 +308,26 @@ const testMemorizationService = () => {
 
 const testQuranReadinessService = () => {
   const session = createQuranReadinessSession(createDefaultProgress());
+  const invalidAttempt = evaluateQuranReadinessPracticeAttempt({
+    adabReady: false,
+    listened: false,
+    repeated: false,
+    parentChecked: false,
+  });
+  const readyAttempt = evaluateQuranReadinessPracticeAttempt({
+    adabReady: true,
+    listened: true,
+    repeated: true,
+    parentChecked: true,
+  });
+  const rejected = recordQuranReadinessPractice(createDefaultProgress(), {
+    adabReady: false,
+    listened: true,
+    repeated: true,
+    parentChecked: true,
+  }, new Date('2026-01-09T08:00:00Z'));
   const recorded = recordQuranReadinessPractice(createDefaultProgress(), {
+    adabReady: true,
     listened: true,
     repeated: true,
     parentChecked: true,
@@ -324,6 +344,11 @@ const testQuranReadinessService = () => {
     session.steps.every((step) => !step.guidance.toLowerCase().includes('ayah text')),
     'Quran readiness guidance should not include unverified Quran text.',
   );
+  assert(!invalidAttempt.canSave, 'Quran readiness should not save before adab, listening, repeating, and parent check.');
+  assert(invalidAttempt.message.includes('Prepare'), 'Invalid Quran readiness should explain the next required action.');
+  assert(readyAttempt.canSave, 'Quran readiness should save after all supervised readiness steps.');
+  assert(rejected.quranReadiness.sessions === 0, 'Invalid Quran readiness should not create session progress.');
+  assert(rejected.flowersEarned === 0, 'Invalid Quran readiness should not award flowers.');
   assert(recorded.quranReadiness.sessions === 1, 'Readiness practice should persist session count.');
   assert(recorded.quranReadiness.listenedCount === 1, 'Readiness practice should persist listening count.');
   assert(recorded.quranReadiness.repeatedCount === 1, 'Readiness practice should persist repeat count.');
@@ -939,6 +964,7 @@ const testLearningInsightsPrioritizeTeacherReview = () => {
 
 const testLearningInsightsFlagQuranReadinessTeacherReview = () => {
   const progress = recordQuranReadinessPractice(createDefaultProgress(), {
+    adabReady: true,
     listened: true,
     repeated: true,
     parentChecked: true,

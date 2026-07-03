@@ -18,6 +18,41 @@ export interface QuranReadinessSession {
   steps: QuranReadinessStep[];
 }
 
+export interface QuranReadinessPracticeAttempt {
+  adabReady: boolean;
+  listened: boolean;
+  repeated: boolean;
+  parentChecked: boolean;
+}
+
+export interface QuranReadinessPracticeReadiness {
+  canSave: boolean;
+  missingRequirements: string[];
+  message: string;
+}
+
+export const evaluateQuranReadinessPracticeAttempt = (
+  attempt: QuranReadinessPracticeAttempt,
+): QuranReadinessPracticeReadiness => {
+  const missingRequirements = [
+    ...(attempt.adabReady ? [] : ['Prepare with adab']),
+    ...(attempt.listened ? [] : ['Listen calmly']),
+    ...(attempt.repeated ? [] : ['Repeat gently']),
+    ...(attempt.parentChecked ? [] : ['Parent checks today']),
+  ];
+
+  return {
+    canSave: missingRequirements.length === 0,
+    missingRequirements,
+    message: missingRequirements.length === 0
+      ? 'Ready to save Quran readiness practice. Teacher review is still required for recitation accuracy.'
+      : `${missingRequirements.join(', ')} before saving Quran readiness practice.`,
+  };
+};
+
+export const canRecordQuranReadinessPractice = (attempt: QuranReadinessPracticeAttempt): boolean =>
+  evaluateQuranReadinessPracticeAttempt(attempt).canSave;
+
 export const createQuranReadinessSession = (progress: ChildProgress): QuranReadinessSession => ({
   sacredTextHidden: true,
   teacherReviewRequired: true,
