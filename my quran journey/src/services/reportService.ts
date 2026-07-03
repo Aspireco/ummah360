@@ -1,4 +1,5 @@
 import { arabicLetters } from '@/data/arabicLetters';
+import { getPriorityInsight } from '@/services/learningInsightService';
 import { summarizeProgress } from '@/services/progressService';
 import type { ChildProgress } from '@/types/progress';
 
@@ -81,6 +82,7 @@ export const createPrintableParentReport = (
 ): PrintableParentReport => {
   const parentReport = createParentProgressReport(progress);
   const certificate = getCertificateEligibility(progress);
+  const priorityInsight = getPriorityInsight(progress, generatedAt);
   const generatedDate = generatedAt.toISOString().slice(0, 10);
   const quranGuidance = progress.quranReadiness.sessions + Object.keys(progress.surahMemorization).length > 0
     ? 'Continue Quran practice with parent supervision and qualified Quran teacher review before marking mastery.'
@@ -99,6 +101,16 @@ export const createPrintableParentReport = (
         parentReport.nextFocus,
         parentReport.parentAction,
       ],
+    },
+    {
+      heading: 'Priority insight',
+      lines: priorityInsight
+        ? [
+          priorityInsight.title,
+          priorityInsight.detail,
+          priorityInsight.action,
+        ]
+        : ['Keep the next session short, warm, and consistent.'],
     },
     {
       heading: 'Quran care note',

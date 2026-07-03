@@ -587,6 +587,7 @@ const testReportService = () => {
   assert(printableReport.generatedDate === '2026-01-06', 'Printable report should include a stable generated date.');
   assert(printableReport.title === "Amina's Quran Garden progress report", 'Printable report should use the child profile name in the title.');
   assert(printableReport.sections.some((section) => section.heading === 'Learning snapshot'), 'Printable report should include a learning snapshot section.');
+  assert(printableReport.sections.some((section) => section.heading === 'Priority insight'), 'Printable report should include a priority insight section.');
   assert(
     printableReport.sections.some((section) => section.lines.some((line) => line.includes('qualified Quran teacher'))),
     'Printable report should include Quran teacher-review guidance.',
