@@ -134,9 +134,21 @@ export const SpeakingPracticeScreen = ({ route }: Props) => {
         </View>
       </SectionPanel>
 
-      <Pressable style={styles.primaryAction} onPress={() => void submitAttempt()}>
+      <Pressable
+        accessibilityState={{ disabled: !currentFeedback.canCountForPractice }}
+        disabled={!currentFeedback.canCountForPractice}
+        style={[
+          styles.primaryAction,
+          !currentFeedback.canCountForPractice && styles.primaryActionDisabled,
+        ]}
+        onPress={() => void submitAttempt()}
+      >
         <Text style={styles.primaryActionText}>Save practice</Text>
       </Pressable>
+
+      {!currentFeedback.canCountForPractice ? (
+        <Text style={styles.sourceNote}>{currentFeedback.message}</Text>
+      ) : null}
 
       {feedbackMessage ? <Text style={styles.feedback}>{feedbackMessage}</Text> : null}
     </Screen>
@@ -229,6 +241,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  primaryActionDisabled: {
+    backgroundColor: colors.borderStrong,
   },
   primaryActionText: {
     color: colors.white,
